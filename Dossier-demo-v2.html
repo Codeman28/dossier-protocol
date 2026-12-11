@@ -441,7 +441,7 @@ const SAGE = (() => {
   // ans: the user's own answers for this month. level cuts the flexible categories by 0 / 10 / 20 %.
   function plan(ans, goals, level, bufferNow, prods) {
     const sc = { easy: 1, balanced: 0.9, ambitious: 0.8 }[level] ?? 0.9;
-    const budgets = { co_dinh: sum(Object.values(ans.fixed)) };
+    const budgets = { co_dinh: sum(Object.values(ans.fixed)) + sum((ans.fixedMore || []).map(x => x.amount)) };
     for (const c of CATS) if (ans.cats[c.id] != null) budgets[c.id] = c.flex ? r10k(ans.cats[c.id] * sc) : +ans.cats[c.id];
     const daily = () => sum(DAILY.map(k => budgets[k] || 0)), typed = sum(DAILY.map(k => +ans.cats[k] || 0));
     // living first: when renting, meals are never planned below the floor (living with family: meals are mostly at home); the top-up comes out of savings, so goals take longer
@@ -809,7 +809,10 @@ function catQ(id) { const c = CAT(id); return { key: id, render: () => `<div cla
 const QS = {
   fixed: { render: () => `<div class="h1">Khoản cố định mỗi tháng</div><p class="lead">Những khoản gần như không đổi. Để 0 nếu không có.</p>
     <div class="lbl"><span>Tiền nhà</span></div>${money('ans.fixed.rent', S.ans.fixed.rent)}<div class="lbl"><span>Điện, nước</span></div>${money('ans.fixed.power', S.ans.fixed.power)}
-    <div class="lbl"><span>Điện thoại, internet</span></div>${money('ans.fixed.phone', S.ans.fixed.phone)}` },
+    <div class="lbl"><span>Điện thoại, internet</span></div>${money('ans.fixed.phone', S.ans.fixed.phone)}
+    ${(S.ans.fixedMore || []).map((x, i) => `<div class="goal"><button class="x" data-act="fxdel" data-v="${i}">✕</button><input class="inp" style="margin-top:0;width:88%" data-bind="ans.fixedMore.${i}.name" value="${esc(x.name)}" placeholder="Tên khoản, ví dụ Gửi xe">${money(`ans.fixedMore.${i}.amount`, x.amount, 'Số tiền mỗi tháng')}</div>`).join('')}
+    <div class="lbl"><span>Thêm khoản cố định khác</span></div>
+    <div class="chips">${['Gửi xe', 'Học phí', 'Ứng dụng trả phí', 'Trả góp', 'Phòng gym', 'Gửi về gia đình'].filter(n => !(S.ans.fixedMore || []).some(x => x.name === n)).map(n => `<button class="chip" data-act="fxadd" data-v="${n}">+ ${n}</button>`).join('')}<button class="chip" data-act="fxadd" data-v="">+ Khoản khác</button></div>` },
   thiet_yeu: catQ('thiet_yeu'), hoc_tap: catQ('hoc_tap'), giao_thong: catQ('giao_thong'), giai_tri: catQ('giai_tri'), mua_sam: catQ('mua_sam'), an_vat: catQ('an_vat'),
   events: { render: () => `<div class="h1">Tháng này có gì đặc biệt?</div><p class="lead">Dossier dành riêng một khoản để chuyện đã biết trước không phá kế hoạch.</p>
     <div class="chips">${EVENTS.map(s => `<button class="chip ${S.ans.events.includes(s) ? 'on' : ''}" data-act="tog" data-k="ans.events" data-v="${s}">${s}</button>`).join('')}</div>
@@ -1106,6 +1109,8 @@ document.addEventListener('click', async e => {
     tog: () => { const arr = b.dataset.k.split('.').reduce((o, k) => o[k], S), i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v); save(); rerender(); },
     gadd: () => { S.goals.push({ id: 'g' + Date.now().toString(36), name: '', amount: 1000000, months: 6, start: S.month }); save(); rerender(); },
     gdel: () => { if (S.goals.length <= 1) return toast('Cần ít nhất một mục tiêu'); S.goals.splice(+v, 1); save(); rerender(); },
+    fxadd: () => { (S.ans.fixedMore ||= []).push({ name: v, amount: 0 }); save(); rerender(); setTimeout(() => { const i = document.querySelectorAll('.layer [data-bind^="ans.fixedMore."]'); (v ? i[i.length - 1] : i[i.length - 2])?.focus(); }, 50); },
+    fxdel: () => { S.ans.fixedMore.splice(+v, 1); save(); rerender(); },
     qauto: async () => { const d = DEF(); S.ans = { ...d.ans, ...S.ans, cats: { ...d.ans.cats, ...S.ans.cats }, fixed: { ...d.ans.fixed, ...S.ans.fixed } };
       if (!S.goals.length || S.goals.some(g => !g.name || !(g.amount > 0) || !(g.months > 0))) S.goals = d.goals.map(g => ({ ...g, start: S.month }));
       if (S.mode === 'first' && !PIN) { PIN = '123456'; S.pinSet = true; }
