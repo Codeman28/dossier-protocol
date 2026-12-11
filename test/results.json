@@ -1,0 +1,1553 @@
+{
+ "products": [
+  {
+   "id": "flex",
+   "name": "Tiết kiệm linh hoạt",
+   "months": 0,
+   "rate": 0.002,
+   "minDeposit": 0,
+   "earlyRate": 0.002
+  },
+  {
+   "id": "t1",
+   "name": "Kỳ hạn 1 tháng",
+   "months": 1,
+   "rate": 0.021,
+   "minDeposit": 100000,
+   "earlyRate": 0.002
+  },
+  {
+   "id": "t3",
+   "name": "Kỳ hạn 3 tháng",
+   "months": 3,
+   "rate": 0.031,
+   "minDeposit": 100000,
+   "earlyRate": 0.002
+  },
+  {
+   "id": "t6",
+   "name": "Kỳ hạn 6 tháng",
+   "months": 6,
+   "rate": 0.042,
+   "minDeposit": 500000,
+   "earlyRate": 0.002
+  },
+  {
+   "id": "t12",
+   "name": "Kỳ hạn 12 tháng",
+   "months": 12,
+   "rate": 0.048,
+   "minDeposit": 1000000,
+   "earlyRate": 0.002
+  }
+ ],
+ "cats": [
+  {
+   "id": "thiet_yeu",
+   "name": "Thiết yếu",
+   "flex": false
+  },
+  {
+   "id": "hoc_tap",
+   "name": "Học tập",
+   "flex": false
+  },
+  {
+   "id": "giao_thong",
+   "name": "Giao thông",
+   "flex": false
+  },
+  {
+   "id": "giai_tri",
+   "name": "Giải trí",
+   "flex": true
+  },
+  {
+   "id": "mua_sam",
+   "name": "Mua sắm",
+   "flex": true
+  },
+  {
+   "id": "an_vat",
+   "name": "Ăn vặt & đồ uống",
+   "flex": true
+  }
+ ],
+ "personas": [
+  {
+   "key": "P1",
+   "name": "Thùy An (persona gốc)",
+   "profile": "20 tuổi, năm 2, thuê trọ, gia đình gửi tiền hằng tháng, hay chi bốc đồng tối muộn",
+   "startBuffer": 600000,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Vé concert",
+     "amount": 1200000,
+     "months": 8
+    },
+    {
+     "id": "g2",
+     "name": "Quà sinh nhật mẹ",
+     "amount": 400000,
+     "months": 4
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 1800000,
+       "power": 140000,
+       "phone": 90000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [
+       "late"
+      ],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 4500000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 900000,
+       "hoc_tap": 100000,
+       "giao_thong": 200000,
+       "giai_tri": 300000,
+       "mua_sam": 300000,
+       "an_vat": 400000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 600000,
+     "budgets": {
+      "co_dinh": 2030000,
+      "thiet_yeu": 900000,
+      "hoc_tap": 100000,
+      "giao_thong": 200000,
+      "giai_tri": 270000,
+      "mua_sam": 270000,
+      "an_vat": 360000
+     },
+     "spend": 4130000,
+     "surplusRaw": 370000,
+     "surplus": 370000,
+     "flexBudget": 900000,
+     "essMonth": 3230000,
+     "suggest": 110000,
+     "toBuffer": 110000,
+     "dailyFlex": 29000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Vé concert",
+       "monthly": 160000,
+       "productId": "t3",
+       "monthsToGoal": 8
+      },
+      {
+       "id": "g2",
+       "name": "Quà sinh nhật mẹ",
+       "monthly": 100000,
+       "productId": "t3",
+       "monthsToGoal": 4
+      }
+     ],
+     "accepted": true,
+     "moved": 370000,
+     "flexActual": 990000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 710000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 160000
+      },
+      {
+       "id": "g2",
+       "saved": 100000
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 1800000,
+       "power": 140000,
+       "phone": 90000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [
+       "late"
+      ],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 4500000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 900000,
+       "hoc_tap": 100000,
+       "giao_thong": 200000,
+       "giai_tri": 300000,
+       "mua_sam": 300000,
+       "an_vat": 400000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 710000,
+     "budgets": {
+      "co_dinh": 2030000,
+      "thiet_yeu": 900000,
+      "hoc_tap": 100000,
+      "giao_thong": 200000,
+      "giai_tri": 270000,
+      "mua_sam": 270000,
+      "an_vat": 360000
+     },
+     "spend": 4130000,
+     "surplusRaw": 370000,
+     "surplus": 370000,
+     "flexBudget": 900000,
+     "essMonth": 3230000,
+     "suggest": 110000,
+     "toBuffer": 110000,
+     "dailyFlex": 29000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Vé concert",
+       "monthly": 170000,
+       "productId": "t3",
+       "monthsToGoal": 7
+      },
+      {
+       "id": "g2",
+       "name": "Quà sinh nhật mẹ",
+       "monthly": 90000,
+       "productId": "flex",
+       "monthsToGoal": 4
+      }
+     ],
+     "accepted": true,
+     "moved": 370000,
+     "flexActual": 855000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 820000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 330000
+      },
+      {
+       "id": "g2",
+       "saved": 190000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 110000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-01",
+     "interestAtMaturity": 193,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 211
+    },
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Vé concert",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 160000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-03",
+     "interestAtMaturity": 1240,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 53
+    },
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Quà sinh nhật mẹ",
+     "gid": "g2",
+     "productId": "t3",
+     "amount": 100000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-03",
+     "interestAtMaturity": 775,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 33
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 110000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 193,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 193
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Vé concert",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 170000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 1318,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 28
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Quà sinh nhật mẹ",
+     "gid": "g2",
+     "productId": "flex",
+     "amount": 90000,
+     "term": 0,
+     "rate": 0.002,
+     "maturity": null,
+     "interestAtMaturity": 180,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 15
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Vé concert",
+     "amount": 1200000,
+     "months": 8,
+     "saved": 330000,
+     "nextMonthly": 180000,
+     "nextProduct": "t3",
+     "reach": "2027-06",
+     "deadline": "2027-07"
+    },
+    {
+     "id": "g2",
+     "name": "Quà sinh nhật mẹ",
+     "amount": 400000,
+     "months": 4,
+     "saved": 190000,
+     "nextMonthly": 80000,
+     "nextProduct": "flex",
+     "reach": "2027-04",
+     "deadline": "2027-03"
+    }
+   ],
+   "bufferEnd": 820000
+  },
+  {
+   "key": "P2",
+   "name": "Minh (làm thêm, thu nhập không đều)",
+   "profile": "21 tuổi, ở ghép, tự trang trải bằng tiền làm thêm, thu nhập lên xuống theo ca",
+   "startBuffer": 0,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Laptop mới",
+     "amount": 12000000,
+     "months": 12
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 1500000,
+       "power": 120000,
+       "phone": 70000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 5,
+      "income": 3200000,
+      "sources": [
+       "Làm thêm"
+      ],
+      "cats": {
+       "thiet_yeu": 800000,
+       "hoc_tap": 150000,
+       "giao_thong": 250000,
+       "giai_tri": 200000,
+       "mua_sam": 100000,
+       "an_vat": 250000
+      }
+     },
+     "level": "easy",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 1690000,
+      "thiet_yeu": 800000,
+      "hoc_tap": 150000,
+      "giao_thong": 250000,
+      "giai_tri": 200000,
+      "mua_sam": 100000,
+      "an_vat": 250000
+     },
+     "spend": 3440000,
+     "surplusRaw": -240000,
+     "surplus": 0,
+     "flexBudget": 550000,
+     "essMonth": 2890000,
+     "suggest": 0,
+     "toBuffer": 0,
+     "dailyFlex": 17000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Laptop mới",
+       "monthly": 0,
+       "productId": "flex",
+       "monthsToGoal": -1
+      }
+     ],
+     "accepted": false,
+     "moved": 0,
+     "flexActual": 550000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 0,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 0
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 1500000,
+       "power": 120000,
+       "phone": 70000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 5,
+      "income": 5000000,
+      "sources": [
+       "Làm thêm"
+      ],
+      "cats": {
+       "thiet_yeu": 800000,
+       "hoc_tap": 150000,
+       "giao_thong": 250000,
+       "giai_tri": 200000,
+       "mua_sam": 100000,
+       "an_vat": 250000
+      }
+     },
+     "level": "easy",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 1690000,
+      "thiet_yeu": 800000,
+      "hoc_tap": 150000,
+      "giao_thong": 250000,
+      "giai_tri": 200000,
+      "mua_sam": 100000,
+      "an_vat": 250000
+     },
+     "spend": 3440000,
+     "surplusRaw": 1560000,
+     "surplus": 1560000,
+     "flexBudget": 550000,
+     "essMonth": 2890000,
+     "suggest": 460000,
+     "toBuffer": 460000,
+     "dailyFlex": 17000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Laptop mới",
+       "monthly": 1100000,
+       "productId": "t6",
+       "monthsToGoal": 11
+      }
+     ],
+     "accepted": true,
+     "moved": 1560000,
+     "flexActual": 550000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 460000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 1100000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2027-01",
+     "payday": 5,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 460000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 805,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 805
+    },
+    {
+     "month": "2027-01",
+     "payday": 5,
+     "target": "Laptop mới",
+     "gid": "g1",
+     "productId": "t6",
+     "amount": 1100000,
+     "term": 6,
+     "rate": 0.042,
+     "maturity": "2027-07",
+     "interestAtMaturity": 23100,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 183
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Laptop mới",
+     "amount": 12000000,
+     "months": 12,
+     "saved": 1100000,
+     "nextMonthly": 1100000,
+     "nextProduct": "t6",
+     "reach": "2027-11",
+     "deadline": "2027-11"
+    }
+   ],
+   "bufferEnd": 460000
+  },
+  {
+   "key": "P3",
+   "name": "Lan (hay mua theo sale)",
+   "profile": "20 tuổi, thuê trọ, gia đình gửi và có học bổng, hay mua theo livestream và mùa sale",
+   "startBuffer": 0,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Du lịch Đà Lạt",
+     "amount": 2500000,
+     "months": 5
+    },
+    {
+     "id": "g2",
+     "name": "Khoá IELTS",
+     "amount": 3000000,
+     "months": 6
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 2000000,
+       "power": 200000,
+       "phone": 100000
+      },
+      "events": [
+       "Lễ, sale lớn"
+      ],
+      "eventAmt": 300000,
+      "habits": [
+       "sale"
+      ],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 10,
+      "income": 5000000,
+      "sources": [
+       "Gia đình gửi",
+       "Học bổng"
+      ],
+      "cats": {
+       "thiet_yeu": 1000000,
+       "hoc_tap": 100000,
+       "giao_thong": 150000,
+       "giai_tri": 300000,
+       "mua_sam": 600000,
+       "an_vat": 400000
+      }
+     },
+     "level": "ambitious",
+     "decision": "decline",
+     "reason": "Tháng này cần tiêu nhiều",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 2300000,
+      "thiet_yeu": 1000000,
+      "hoc_tap": 100000,
+      "giao_thong": 150000,
+      "giai_tri": 240000,
+      "mua_sam": 480000,
+      "an_vat": 320000,
+      "su_kien": 300000
+     },
+     "spend": 4890000,
+     "surplusRaw": 110000,
+     "surplus": 110000,
+     "flexBudget": 1040000,
+     "essMonth": 3550000,
+     "suggest": 30000,
+     "toBuffer": 30000,
+     "dailyFlex": 33000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Du lịch Đà Lạt",
+       "monthly": 40000,
+       "productId": "flex",
+       "monthsToGoal": 63
+      },
+      {
+       "id": "g2",
+       "name": "Khoá IELTS",
+       "monthly": 40000,
+       "productId": "flex",
+       "monthsToGoal": 75
+      }
+     ],
+     "accepted": false,
+     "moved": 0,
+     "flexActual": 1352000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 0,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 0
+      },
+      {
+       "id": "g2",
+       "saved": 0
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 2000000,
+       "power": 200000,
+       "phone": 100000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [
+       "sale"
+      ],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 10,
+      "income": 5000000,
+      "sources": [
+       "Gia đình gửi",
+       "Học bổng"
+      ],
+      "cats": {
+       "thiet_yeu": 1000000,
+       "hoc_tap": 100000,
+       "giao_thong": 150000,
+       "giai_tri": 300000,
+       "mua_sam": 600000,
+       "an_vat": 400000
+      }
+     },
+     "level": "ambitious",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 2300000,
+      "thiet_yeu": 1000000,
+      "hoc_tap": 100000,
+      "giao_thong": 150000,
+      "giai_tri": 240000,
+      "mua_sam": 480000,
+      "an_vat": 320000
+     },
+     "spend": 4590000,
+     "surplusRaw": 410000,
+     "surplus": 410000,
+     "flexBudget": 1040000,
+     "essMonth": 3550000,
+     "suggest": 120000,
+     "toBuffer": 120000,
+     "dailyFlex": 33000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Du lịch Đà Lạt",
+       "monthly": 150000,
+       "productId": "t3",
+       "monthsToGoal": 17
+      },
+      {
+       "id": "g2",
+       "name": "Khoá IELTS",
+       "monthly": 140000,
+       "productId": "t3",
+       "monthsToGoal": 22
+      }
+     ],
+     "accepted": true,
+     "moved": 410000,
+     "flexActual": 1040000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 120000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 150000
+      },
+      {
+       "id": "g2",
+       "saved": 140000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2027-01",
+     "payday": 10,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 120000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 210,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 210
+    },
+    {
+     "month": "2027-01",
+     "payday": 10,
+     "target": "Du lịch Đà Lạt",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 150000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 1163,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 25
+    },
+    {
+     "month": "2027-01",
+     "payday": 10,
+     "target": "Khoá IELTS",
+     "gid": "g2",
+     "productId": "t3",
+     "amount": 140000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 1085,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 23
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Du lịch Đà Lạt",
+     "amount": 2500000,
+     "months": 5,
+     "saved": 150000,
+     "nextMonthly": 150000,
+     "nextProduct": "t3",
+     "reach": "2028-05",
+     "deadline": "2027-04"
+    },
+    {
+     "id": "g2",
+     "name": "Khoá IELTS",
+     "amount": 3000000,
+     "months": 6,
+     "saved": 140000,
+     "nextMonthly": 140000,
+     "nextProduct": "t3",
+     "reach": "2028-10",
+     "deadline": "2027-05"
+    }
+   ],
+   "bufferEnd": 120000
+  },
+  {
+   "key": "P4",
+   "name": "Huy (ở cùng gia đình)",
+   "profile": "19 tuổi, năm nhất, ở nhà bố mẹ nên không tốn tiền nhà, tiền tiêu vặt cố định",
+   "startBuffer": 0,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Tai nghe",
+     "amount": 1500000,
+     "months": 3
+    },
+    {
+     "id": "g2",
+     "name": "Chuyến đi Nhật",
+     "amount": 6000000,
+     "months": 10
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 0,
+       "power": 0,
+       "phone": 100000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 100000,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 3000000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 500000,
+       "hoc_tap": 200000,
+       "giao_thong": 300000,
+       "giai_tri": 300000,
+       "mua_sam": 200000,
+       "an_vat": 300000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 100000,
+      "thiet_yeu": 500000,
+      "hoc_tap": 200000,
+      "giao_thong": 300000,
+      "giai_tri": 270000,
+      "mua_sam": 180000,
+      "an_vat": 270000
+     },
+     "spend": 1820000,
+     "surplusRaw": 1180000,
+     "surplus": 1180000,
+     "flexBudget": 720000,
+     "essMonth": 1100000,
+     "suggest": 350000,
+     "toBuffer": 450000,
+     "dailyFlex": 23000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Tai nghe",
+       "monthly": 340000,
+       "productId": "t3",
+       "monthsToGoal": 5
+      },
+      {
+       "id": "g2",
+       "name": "Chuyến đi Nhật",
+       "monthly": 390000,
+       "productId": "t3",
+       "monthsToGoal": 16
+      }
+     ],
+     "accepted": true,
+     "moved": 1180000,
+     "flexActual": 648000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 450000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 340000
+      },
+      {
+       "id": "g2",
+       "saved": 390000
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 0,
+       "power": 0,
+       "phone": 100000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 100000,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 3000000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 500000,
+       "hoc_tap": 200000,
+       "giao_thong": 300000,
+       "giai_tri": 300000,
+       "mua_sam": 200000,
+       "an_vat": 300000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 450000,
+     "budgets": {
+      "co_dinh": 100000,
+      "thiet_yeu": 500000,
+      "hoc_tap": 200000,
+      "giao_thong": 300000,
+      "giai_tri": 270000,
+      "mua_sam": 180000,
+      "an_vat": 270000
+     },
+     "spend": 1820000,
+     "surplusRaw": 1180000,
+     "surplus": 1180000,
+     "flexBudget": 720000,
+     "essMonth": 1100000,
+     "suggest": 350000,
+     "toBuffer": 450000,
+     "dailyFlex": 23000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Tai nghe",
+       "monthly": 300000,
+       "productId": "t3",
+       "monthsToGoal": 4
+      },
+      {
+       "id": "g2",
+       "name": "Chuyến đi Nhật",
+       "monthly": 430000,
+       "productId": "t3",
+       "monthsToGoal": 13
+      }
+     ],
+     "accepted": true,
+     "moved": 1180000,
+     "flexActual": 648000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 900000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 640000
+      },
+      {
+       "id": "g2",
+       "saved": 820000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 450000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-01",
+     "interestAtMaturity": 788,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 863
+    },
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Tai nghe",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 340000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-03",
+     "interestAtMaturity": 2635,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 113
+    },
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Chuyến đi Nhật",
+     "gid": "g2",
+     "productId": "t3",
+     "amount": 390000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-03",
+     "interestAtMaturity": 3023,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 130
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 450000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 788,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 788
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Tai nghe",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 300000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 2325,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 50
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Chuyến đi Nhật",
+     "gid": "g2",
+     "productId": "t3",
+     "amount": 430000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 3333,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 72
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Tai nghe",
+     "amount": 1500000,
+     "months": 3,
+     "saved": 640000,
+     "nextMonthly": 320000,
+     "nextProduct": "t3",
+     "reach": "2027-04",
+     "deadline": "2027-02"
+    },
+    {
+     "id": "g2",
+     "name": "Chuyến đi Nhật",
+     "amount": 6000000,
+     "months": 10,
+     "saved": 820000,
+     "nextMonthly": 560000,
+     "nextProduct": "t6",
+     "reach": "2027-11",
+     "deadline": "2027-09"
+    }
+   ],
+   "bufferEnd": 900000
+  },
+  {
+   "key": "P5",
+   "name": "Ngọc (thu nhập thấp)",
+   "profile": "20 tuổi, thuê trọ rẻ, gia đình gửi ít, tháng đầu khai ngân sách vượt tiền về",
+   "startBuffer": 0,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Quỹ học phí kỳ sau",
+     "amount": 1000000,
+     "months": 6
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 1200000,
+       "power": 100000,
+       "phone": 50000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 15,
+      "income": 2500000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 800000,
+       "hoc_tap": 100000,
+       "giao_thong": 150000,
+       "giai_tri": 100000,
+       "mua_sam": 100000,
+       "an_vat": 150000
+      }
+     },
+     "level": "easy",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 1350000,
+      "thiet_yeu": 800000,
+      "hoc_tap": 100000,
+      "giao_thong": 150000,
+      "giai_tri": 100000,
+      "mua_sam": 100000,
+      "an_vat": 150000
+     },
+     "spend": 2750000,
+     "surplusRaw": -250000,
+     "surplus": 0,
+     "flexBudget": 350000,
+     "essMonth": 2400000,
+     "suggest": 0,
+     "toBuffer": 0,
+     "dailyFlex": 11000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Quỹ học phí kỳ sau",
+       "monthly": 0,
+       "productId": "flex",
+       "monthsToGoal": -1
+      }
+     ],
+     "accepted": false,
+     "moved": 0,
+     "flexActual": 350000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 0,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 0
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 1200000,
+       "power": 100000,
+       "phone": 50000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 0,
+      "bufferYes": true,
+      "payday": 15,
+      "income": 2500000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 700000,
+       "hoc_tap": 100000,
+       "giao_thong": 150000,
+       "giai_tri": 50000,
+       "mua_sam": 50000,
+       "an_vat": 100000
+      }
+     },
+     "level": "ambitious",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 1350000,
+      "thiet_yeu": 700000,
+      "hoc_tap": 100000,
+      "giao_thong": 150000,
+      "giai_tri": 40000,
+      "mua_sam": 40000,
+      "an_vat": 80000
+     },
+     "spend": 2460000,
+     "surplusRaw": 40000,
+     "surplus": 40000,
+     "flexBudget": 160000,
+     "essMonth": 2300000,
+     "suggest": 10000,
+     "toBuffer": 10000,
+     "dailyFlex": 5000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Quỹ học phí kỳ sau",
+       "monthly": 30000,
+       "productId": "flex",
+       "monthsToGoal": 34
+      }
+     ],
+     "accepted": true,
+     "moved": 40000,
+     "flexActual": 160000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 10000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 30000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2027-01",
+     "payday": 15,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 10000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 18,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 18
+    },
+    {
+     "month": "2027-01",
+     "payday": 15,
+     "target": "Quỹ học phí kỳ sau",
+     "gid": "g1",
+     "productId": "flex",
+     "amount": 30000,
+     "term": 0,
+     "rate": 0.002,
+     "maturity": null,
+     "interestAtMaturity": 60,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 5
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Quỹ học phí kỳ sau",
+     "amount": 1000000,
+     "months": 6,
+     "saved": 30000,
+     "nextMonthly": 30000,
+     "nextProduct": "flex",
+     "reach": "2029-10",
+     "deadline": "2027-05"
+    }
+   ],
+   "bufferEnd": 10000
+  },
+  {
+   "key": "P6",
+   "name": "Tuấn (gặp chuyện bất ngờ)",
+   "profile": "21 tuổi, thuê trọ, đi xe máy, gia đình gửi; tháng 2 xe hỏng phải sửa gấp",
+   "startBuffer": 0,
+   "goals": [
+    {
+     "id": "g1",
+     "name": "Đổi xe máy",
+     "amount": 8000000,
+     "months": 12
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-12",
+     "ans": {
+      "fixed": {
+       "rent": 1600000,
+       "power": 150000,
+       "phone": 80000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 50000,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 4000000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 900000,
+       "hoc_tap": 100000,
+       "giao_thong": 300000,
+       "giai_tri": 200000,
+       "mua_sam": 150000,
+       "an_vat": 250000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 0,
+     "budgets": {
+      "co_dinh": 1830000,
+      "thiet_yeu": 900000,
+      "hoc_tap": 100000,
+      "giao_thong": 300000,
+      "giai_tri": 180000,
+      "mua_sam": 130000,
+      "an_vat": 220000
+     },
+     "spend": 3660000,
+     "surplusRaw": 340000,
+     "surplus": 340000,
+     "flexBudget": 530000,
+     "essMonth": 3130000,
+     "suggest": 100000,
+     "toBuffer": 150000,
+     "dailyFlex": 17000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Đổi xe máy",
+       "monthly": 190000,
+       "productId": "t3",
+       "monthsToGoal": 42
+      }
+     ],
+     "accepted": true,
+     "moved": 340000,
+     "flexActual": 530000,
+     "withdraw": 0,
+     "withdrawWhy": "",
+     "bufferAfter": 150000,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 190000
+      }
+     ]
+    },
+    {
+     "month": "2027-01",
+     "ans": {
+      "fixed": {
+       "rent": 1600000,
+       "power": 150000,
+       "phone": 80000
+      },
+      "events": [],
+      "eventAmt": 0,
+      "habits": [],
+      "bufferExtra": 50000,
+      "bufferYes": true,
+      "payday": 1,
+      "income": 4000000,
+      "sources": [
+       "Gia đình gửi"
+      ],
+      "cats": {
+       "thiet_yeu": 900000,
+       "hoc_tap": 100000,
+       "giao_thong": 300000,
+       "giai_tri": 200000,
+       "mua_sam": 150000,
+       "an_vat": 250000
+      }
+     },
+     "level": "balanced",
+     "decision": "accept",
+     "reason": "",
+     "bufferBefore": 150000,
+     "budgets": {
+      "co_dinh": 1830000,
+      "thiet_yeu": 900000,
+      "hoc_tap": 100000,
+      "giao_thong": 300000,
+      "giai_tri": 180000,
+      "mua_sam": 130000,
+      "an_vat": 220000
+     },
+     "spend": 3660000,
+     "surplusRaw": 340000,
+     "surplus": 340000,
+     "flexBudget": 530000,
+     "essMonth": 3130000,
+     "suggest": 100000,
+     "toBuffer": 150000,
+     "dailyFlex": 17000,
+     "goals": [
+      {
+       "id": "g1",
+       "name": "Đổi xe máy",
+       "monthly": 190000,
+       "productId": "t3",
+       "monthsToGoal": 41
+      }
+     ],
+     "accepted": true,
+     "moved": 340000,
+     "flexActual": 530000,
+     "withdraw": 300000,
+     "withdrawWhy": "Sửa xe hỏng giữa tháng",
+     "bufferAfter": 0,
+     "goalsAfter": [
+      {
+       "id": "g1",
+       "saved": 380000
+      }
+     ]
+    }
+   ],
+   "deposits": [
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 150000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-01",
+     "interestAtMaturity": 263,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 288
+    },
+    {
+     "month": "2026-12",
+     "payday": 1,
+     "target": "Đổi xe máy",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 190000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-03",
+     "interestAtMaturity": 1473,
+     "heldMonths": 2,
+     "interestIfCashedEnd": 63
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Quỹ bất ngờ",
+     "productId": "t1",
+     "amount": 150000,
+     "term": 1,
+     "rate": 0.021,
+     "maturity": "2027-02",
+     "interestAtMaturity": 263,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 263
+    },
+    {
+     "month": "2027-01",
+     "payday": 1,
+     "target": "Đổi xe máy",
+     "gid": "g1",
+     "productId": "t3",
+     "amount": 190000,
+     "term": 3,
+     "rate": 0.031,
+     "maturity": "2027-04",
+     "interestAtMaturity": 1473,
+     "heldMonths": 1,
+     "interestIfCashedEnd": 32
+    }
+   ],
+   "proj": [
+    {
+     "id": "g1",
+     "name": "Đổi xe máy",
+     "amount": 8000000,
+     "months": 12,
+     "saved": 380000,
+     "nextMonthly": 190000,
+     "nextProduct": "t3",
+     "reach": "2030-05",
+     "deadline": "2027-11"
+    }
+   ],
+   "bufferEnd": 0
+  }
+ ]
+}

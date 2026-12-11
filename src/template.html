@@ -135,6 +135,12 @@ button{font-family:inherit}
 .opt.on{border-color:var(--dz);box-shadow:0 0 0 1px var(--dz) inset}
 .opt b{font-size:15px}.opt .r{float:right;font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.prevq{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font:600 14px var(--font);padding:8px 14px;cursor:pointer}
+.prevq:hover{color:var(--ink)}
+.opt.chk{position:relative;padding-left:52px}.opt.chk .box{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--font);color:#121212}
+.opt.chk.on .box{background:var(--dz);border-color:var(--dz)}
+.card h5 .r{float:right;font-weight:700;color:var(--ink)}
+.bar.big{height:10px;margin:8px 0 6px}.ok-t{color:var(--lime)}
 .tile{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;text-align:left;color:var(--ink);font:600 13.5px var(--font)}
 .tile small{display:block;color:var(--mute);font-weight:500;font-size:11.5px;margin-top:3px}
 .goal{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:10px;position:relative}
@@ -165,9 +171,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dz);font-weight:600;f
 .note.unread{border:1px solid rgba(185,166,255,.45)}
 .note b{font-size:14px}.note p{font-size:13px;color:#C3CAE0;margin-top:2px;line-height:1.4}.note small{color:var(--mute);font-size:11px}
 
-/* highlight mode: shows where the protocol sits */
-body.hl .dz,body.hl .dcard,body.hl .layer.dossier .body,body.hl .hs.dzh,body.hl .push{outline:2px dashed var(--dz);outline-offset:2px}
-body.hl .hs.dzh{background:rgba(185,166,255,.14)}
 
 /* ---------- checkout overlay (browser extension) ---------- */
 .over{position:fixed;inset:0;background:rgba(5,8,16,.72);z-index:100;display:flex;align-items:center;justify-content:center}
@@ -442,6 +445,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const mLabel = m => `tháng ${+m.slice(5)}/${m.slice(0, 4)}`;
 const mShort = m => `tháng ${+m.slice(5)}`;
 const daysIn = m => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate();
+const addM = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const nextM = m => { let y = +m.slice(0, 4), mo = +m.slice(5) + 1; if (mo > 12) { mo = 1; y++; } return `${y}-${String(mo).padStart(2, '0')}`; };
 const HABITS = [['late', 'Tối muộn, sau 22h'], ['weekend', 'Cuối tuần'], ['group', 'Khi đi chơi nhóm'], ['stress', 'Khi căng thẳng, mùa thi'], ['sale', 'Khi có sale, livestream']];
 const EVENTS = ['Thi cử', 'Sinh nhật bạn bè', 'Du lịch, về quê', 'Lễ, sale lớn', 'Không có gì đặc biệt'];
@@ -456,13 +460,13 @@ const DEF = () => ({
   onboarded: false, month: '2026-12', day: 9, setupMonth: null, protocolOn: true, offerPending: false, paidMonth: null,
   ans: { payday: 1, income: 4500000, sources: ['Gia đình gửi'], fixed: { rent: 1800000, power: 140000, phone: 90000 },
     cats: { thiet_yeu: 900000, hoc_tap: 100000, giao_thong: 200000, giai_tri: 300000, mua_sam: 300000, an_vat: 400000 },
-    events: [], eventAmt: 0, habits: ['late'], nudge: { mode: 'offtrack', time: '20:00' }, level: 'balanced', bufferYes: true, bufferExtra: 0 },
+    events: [], eventAmt: 0, habits: ['late'], nudge: { modes: ['offtrack'], time: '20:00' }, level: 'balanced', bufferYes: true, bufferExtra: 0 },
   last: null, goals: [{ id: 'g1', name: 'Vé concert', amount: 1200000, months: 8 }, { id: 'g2', name: 'Quà sinh nhật mẹ', amount: 400000, months: 4 }],
-  tx: seedTx('2026-12'), waited: [], kept: 0, notes: [], hl: false, step: 0, mode: 'first', pinSet: false,
+  tx: seedTx('2026-12'), waited: [], kept: 0, notes: [], deposits: [], step: 0, mode: 'first', pinSet: false,
 });
 let S = DEF(), ACC = [], PRODUCTS = [], DK = null, BANKPUB = null, PIN = null, STACK = [], PAY = null, TAGGING = null;
 const save = () => { try { localStorage.setItem('dossier.v2.state', JSON.stringify(S)); } catch {} };
-const load = () => { try { const v = JSON.parse(localStorage.getItem('dossier.v2.state') || 'null'); if (v) S = Object.assign(DEF(), v); } catch {} };
+const load = () => { try { const v = JSON.parse(localStorage.getItem('dossier.v2.state') || 'null'); if (v) { S = Object.assign(DEF(), v); const nd = S.ans.nudge; if (!Array.isArray(nd.modes)) { nd.modes = nd.mode ? [nd.mode] : ['offtrack']; delete nd.mode; } S.deposits ||= []; } } catch {} };
 
 const acc = k => ACC.find(a => a.kind === k) || {};
 const buffer = () => acc('buffer').balance || 0;
@@ -481,6 +485,12 @@ function today() {
 }
 const untagged = () => monthTx().filter(t => t.amount < 0 && !t.cat);
 const pname = id => (PRODUCTS.find(x => x.id === id) || {}).name || id;
+const prod = id => PRODUCTS.find(x => x.id === id) || PRODUCTS[0];
+const pct = r => (r * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%/năm';
+const payDate = (m, k = 0) => { const n = addM(m, k); return `${Math.min(S.ans.payday, daysIn(n))}/${+n.slice(5)}/${n.slice(0, 4)}`; };
+// month in which the goal is reached if the plan is kept (deposit m happens m-1 months after the next one)
+const reachMonth = g => { const base = S.offerPending || S.paidMonth !== S.month ? S.month : nextM(S.month); return g.monthsToGoal > 0 ? addM(base, g.monthsToGoal - 1) : g.monthsToGoal === 0 ? S.month : null; };
+const deadline = g => addM(g.start || S.setupMonth || S.month, g.months - 1);
 
 // A money decision: encrypted for the bank, then signed. The relay sees only deviceId, time and ciphertext.
 async function signAndSend(action, extra = {}) {
@@ -492,6 +502,11 @@ async function signAndSend(action, extra = {}) {
 async function syncVault() { if (!PIN) return; const envelope = await E2E.seal({ ans: S.ans, goals: S.goals, tx: S.tx }, BANKPUB, PIN); await api('/relay/v2/vault', { method: 'PUT', body: { deviceId: DK.id, envelope } }); }
 
 /* ---------- notifications ---------- */
+function goalMilestones(before) {
+  if (!S.ans.nudge.modes.includes('goal')) return;
+  for (const g of goalsSaved()) { const a = Math.floor(4 * (before[g.id] || 0) / g.amount), b = Math.floor(4 * g.saved / g.amount);
+    if (b > a && b >= 1) return setTimeout(() => notify(b >= 4 ? `Đủ tiền cho ${esc(g.name)}` : `${esc(g.name)} đã được ${Math.min(4, b) * 25}%`, `Đã có ${vnd(g.saved)} trên ${vnd(g.amount)}.`, 'savings', 'Xem tiết kiệm'), 2600); }
+}
 function notify(title, body, act, actLabel) {
   S.notes.unshift({ id: Date.now() + Math.random(), at: `Ngày ${S.day}/${+S.month.slice(5)}`, title, body, act, actLabel, read: false }); save();
   if (!STACK.length) home();   // refresh the badge before the banner is added
@@ -516,7 +531,7 @@ function home() {
   const unread = S.notes.filter(n => !n.read).length;
   let card;
   if (!S.onboarded) card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier <em>trong VCB Digibank</em></div><span class="pill lime">Mới</span></div>
-      <div style="font:600 14.5px var(--font)">Biết mình còn tiêu được bao nhiêu, trước khi trả tiền.</div><div class="row"><small>15 câu hỏi, khoảng 3 phút</small><span class="go">Thiết lập ${mShort(S.month)} ›</span></div>`;
+      <div style="font:600 14.5px var(--font)">Biết mình còn tiêu được bao nhiêu, trước khi trả tiền.</div><div class="row"><small>14 câu hỏi, khoảng 3 phút</small><span class="go">Thiết lập ${mShort(S.month)} ›</span></div>`;
   else if (needsSetup()) card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier</div><span class="pill lime">Cần làm</span></div>
       <div style="font:600 15px var(--font)">${mLabel(S.month)} chưa thiết lập</div><div class="row"><small>Đang tạm dùng ngân sách tháng trước</small><span class="go">Thiết lập ›</span></div>`;
   else if (S.offerPending) card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier</div><span class="pill lime">Tiền về</span></div>
@@ -535,12 +550,12 @@ function home() {
 }
 
 /* ---------- screen stack ---------- */
-function layer(html, { title = '', dossier = false, left = false } = {}) {
+function layer(html, { title = '', dossier = false, left = false, flow = false } = {}) {
   const prev = document.querySelector('.layer .body'), keep = prev && layer.same ? prev.scrollTop : 0;
   document.querySelectorAll('.layer').forEach(e => e.remove());
   const el = document.createElement('div'); el.className = 'layer' + (dossier ? ' dossier' : '');
   el.innerHTML = `<div class="sbar"><span>09:42</span><span>▮▮▮ 5G</span></div>
-    <div class="head"><button data-act="back">‹</button><div class="t ${left ? 'left' : ''}">${dossier ? `<div class="brand" style="justify-content:center"><span class="gem"></span>Dossier <em>${title}</em></div>` : title}</div></div>
+    <div class="head"><button data-act="${flow ? 'flowexit' : 'back'}" title="${flow ? 'Thoát thiết lập, về chỗ bắt đầu' : 'Quay lại'}">‹</button><div class="t ${left ? 'left' : ''}">${dossier ? `<div class="brand" style="justify-content:center"><span class="gem"></span>Dossier <em>${title}</em></div>` : title}</div></div>
     <div class="body">${html}</div>`;
   $('#screen').appendChild(el); if (keep) el.querySelector('.body').scrollTop = keep; layer.same = false;
   el.querySelectorAll('.chips.scroll').forEach(row => { const on = row.querySelector('.chip.on'); if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 40; });
@@ -567,7 +582,7 @@ function transferScreen() {
 }
 function shopScreen() {
   const items = [['Voucher Shopee 200K', 200000, 'mua_sam'], ['Gói Spotify Premium 1 tháng', 59000, 'giai_tri'], ['Thẻ Grab 100K', 100000, 'giao_thong']];
-  layer(`<div class="sec">Ưu đãi hôm nay</div><div class="list">${items.map(([n, a, c], i) => `<div class="it" data-act="shopbuy" data-v="${i}"><i>🛍</i><div><b>${n}</b><small>Digishop</small></div><span class="r">${vnd(a)}</span></div>`).join('')}</div>`, { title: 'Digishop' });
+  layer(`<div class="sec">Ưu đãi hôm nay</div><div class="list">${items.map(([n, a, c], i) => `<div class="it" data-act="shopbuy" data-v="${i}"><div><b>${n}</b><small>Digishop</small></div><span class="r">${vnd(a)}</span></div>`).join('')}</div>`, { title: 'Digishop' });
   shopScreen.items = items;
 }
 function walletScreen() {
@@ -634,21 +649,21 @@ function historyScreen() {
 }
 function accountsScreen() {
   const savs = ACC.filter(a => a.kind === 'saving');
-  layer(`<div class="list"><div class="it"><i>💳</i><div><b>Tài khoản thanh toán</b><small>0071000123</small></div><span class="r">${vnd(acc('current').balance)}</span></div></div>
+  layer(`<div class="list"><div class="it"><div><b>Tài khoản thanh toán</b><small>0071000123</small></div><span class="r">${vnd(acc('current').balance)}</span></div></div>
   <div class="sec">Do Dossier mở theo lệnh bạn ký</div><div class="list">
-    <div class="it" data-act="surprise" style="border:1px solid rgba(185,166,255,.38)"><i>☂</i><div><b>Quỹ bất ngờ</b><small>Kỳ hạn 1 tháng, rút trước hạn ngay lập tức</small></div><span class="r">${vnd(buffer())}</span></div>
-    ${savs.map(a => `<div class="it" style="border:1px solid rgba(185,166,255,.38)"><i>🎯</i><div><b>${esc(a.name)}</b><small>${pname(a.product_id)}</small></div><span class="r">${vnd(a.balance)}</span></div>`).join('') || '<div class="muted" style="margin-top:8px">Chưa có tài khoản mục tiêu. Đồng ý chuyển vào ngày nhận tiền để mở.</div>'}</div>`, { title: 'Tài khoản & Thẻ' });
+    <div class="it" data-act="surprise" style="border:1px solid rgba(185,166,255,.38)"><div><b>Quỹ bất ngờ</b><small>Kỳ hạn 1 tháng, rút trước hạn ngay lập tức</small></div><span class="r">${vnd(buffer())}</span></div>
+    ${savs.map(a => `<div class="it" data-act="savings" style="border:1px solid rgba(185,166,255,.38)"><div><b>${esc(a.name)}</b><small>${pname(a.product_id)}</small></div><span class="r">${vnd(a.balance)}</span></div>`).join('') || '<div class="muted" style="margin-top:8px">Chưa có tài khoản mục tiêu. Đồng ý chuyển vào ngày nhận tiền để mở.</div>'}</div>`, { title: 'Tài khoản & Thẻ' });
 }
 function productsScreen() {
   const p = S.onboarded ? P() : null;
-  layer(`<div class="list"><div class="it"><i>💰</i><div><b>Tiết kiệm trực tuyến</b><small>Lãi suất đến 4,8%/năm</small></div></div><div class="it"><i>💳</i><div><b>Thẻ tín dụng</b><small>Hoàn tiền đến 5%</small></div></div><div class="it"><i>🛡</i><div><b>Bảo hiểm</b><small>Sức khoẻ, du lịch</small></div></div></div>
+  layer(`<div class="list"><div class="it"><div><b>Tiết kiệm trực tuyến</b><small>Lãi suất đến 4,8%/năm</small></div></div><div class="it"><div><b>Thẻ tín dụng</b><small>Hoàn tiền đến 5%</small></div></div><div class="it"><div><b>Bảo hiểm</b><small>Sức khoẻ, du lịch</small></div></div></div>
   ${p ? `<div class="dz">${dzTag('theo kế hoạch của bạn')}${p.goals.map(g => `<div class="kv"><span>${esc(g.name)}</span><b>${pname(g.productId)}, ${vnd(g.monthly)}/tháng</b></div>`).join('')}<div class="kv"><span>Quỹ bất ngờ</span><b>Kỳ hạn 1 tháng, rút ngay</b></div></div>` : ''}`, { title: 'Sản phẩm' });
 }
 function settingsScreen() {
-  layer(`<div class="list">${['Đổi mật khẩu', 'Cài đặt Smart OTP', 'Đăng nhập bằng sinh trắc học', 'Ngôn ngữ', 'Hạn mức giao dịch'].map(x => `<div class="it" data-act="bankonly"><i>⚙</i><div><b>${x}</b></div><span class="r">›</span></div>`).join('')}</div>
+  layer(`<div class="list">${['Đổi mật khẩu', 'Cài đặt Smart OTP', 'Đăng nhập bằng sinh trắc học', 'Ngôn ngữ', 'Hạn mức giao dịch'].map(x => `<div class="it" data-act="bankonly"><div><b>${x}</b></div><span class="r">›</span></div>`).join('')}</div>
   <div class="sec">Dossier</div><div class="list">
-    <div class="it" data-act="nudgeset" style="border:1px solid rgba(185,166,255,.38)"><i>🔔</i><div><b>Nhắc nhở</b><small>${nudgeText()}</small></div><span class="r">›</span></div>
-    <div class="it" data-act="privacy" style="border:1px solid rgba(185,166,255,.38)"><i>🔒</i><div><b>Quyền riêng tư và bật/tắt</b><small>${S.protocolOn ? 'Đang bật' : 'Đang tạm dừng'}</small></div><span class="r">›</span></div></div>`, { title: 'Cài đặt' });
+    <div class="it" data-act="nudgeset" style="border:1px solid rgba(185,166,255,.38)"><div><b>Nhắc nhở</b><small>${nudgeText()}</small></div><span class="r">›</span></div>
+    <div class="it" data-act="privacy" style="border:1px solid rgba(185,166,255,.38)"><div><b>Quyền riêng tư và bật/tắt</b><small>${S.protocolOn ? 'Đang bật' : 'Đang tạm dừng'}</small></div><span class="r">›</span></div></div>`, { title: 'Cài đặt' });
 }
 function inbox() {
   S.notes.forEach(n => n.read = true); save();
@@ -657,7 +672,8 @@ function inbox() {
 }
 
 /* ---------- Dossier hub ---------- */
-const nudgeText = () => `${{ offtrack: 'Chỉ khi lệch kế hoạch', daily: 'Mỗi ngày', weekly: 'Mỗi tuần' }[S.ans.nudge.mode]}, lúc ${S.ans.nudge.time}`;
+const NUDGES = [['offtrack', 'Khi tôi tiêu lệch kế hoạch', 'Im lặng khi bạn đang ổn.'], ['daily', 'Mỗi ngày', 'Báo số còn được tiêu hôm nay.'], ['weekly', 'Mỗi tuần', 'Tổng kết tuần vào Chủ nhật.'], ['goal', 'Khi mục tiêu có tiến triển', 'Báo khi một mục tiêu qua mốc 25%, 50%, 75%, 100%.']];
+const nudgeText = () => { const m = S.ans.nudge.modes; return m.length ? `${NUDGES.filter(n => m.includes(n[0])).map(n => n[1].replace('Khi tôi tiêu lệch kế hoạch', 'Khi lệch kế hoạch')).join(', ')}, lúc ${S.ans.nudge.time}` : 'Chỉ đầu tháng và ngày tiền về'; };
 function hub() {
   if (!S.onboarded) return intro();
   const p = P(), t = today(), sp = spentBy();
@@ -668,21 +684,21 @@ function hub() {
   <div class="center" style="margin-top:8px"><div class="muted">Hôm nay còn được tiêu</div><div style="font:700 38px var(--font);letter-spacing:-.02em" class="${t.left < 0 ? 'warn' : ''}">${vnd(t.left)}</div>
   <div class="muted">Mức mỗi ngày ${vnd(t.base)}, ngày ${S.day}/${daysIn(S.month)} của ${mShort(S.month)}</div></div>
   <div class="card"><h5>Ngân sách bạn tự đặt cho ${mShort(S.month)}</h5>${cats}${untagged().length ? `<div class="muted" style="margin-top:8px">${untagged().length} giao dịch chưa gắn hạng mục, chưa tính vào đây. <a href="#" data-act="history" style="color:var(--dz)">Gắn ngay</a></div>` : ''}</div>
-  <div class="card"><h5>Mục tiêu tiết kiệm</h5>${goalsSaved().map(g => { const pc = Math.min(100, Math.round(100 * g.saved / g.amount)); return `<div class="catrow"><div class="top"><span>${esc(g.name)}</span><span>${vnd(g.saved)} / ${vnd(g.amount)}</span></div><div class="bar"><div style="width:${pc}%"></div></div></div>`; }).join('')}
-   <div class="catrow"><div class="top"><span>☂ Quỹ bất ngờ <span class="muted">(rút ngay)</span></span><span>${vnd(buffer())}</span></div></div></div>
-  <div class="grid2"><button class="tile" data-act="manual">＋ Nhập khoản chi<small>Tiền mặt, ngân hàng khác</small></button><button class="tile" data-act="waited">⏳ Đợi xem lại<small>${S.waited.length} món, đã giữ ${vnd(S.kept)}</small></button>
-  <button class="tile" data-act="split">👥 Chia trước khi đi<small>Biết phần mình trước</small></button><button class="tile" data-act="surprise">☂ Quỹ bất ngờ<small>Rút ngay khi cần</small></button>
-  <button class="tile" data-act="setupm">🗓 Thiết lập tháng<small>${S.setupMonth === S.month ? 'Đã xong ' + mShort(S.month) : 'Chưa xong'}</small></button><button class="tile" data-act="nudgeset">🔔 Nhắc nhở<small>${nudgeText()}</small></button></div>
+  <div class="card" data-act="savings" style="cursor:pointer"><h5>Mục tiêu tiết kiệm<span class="r" style="color:var(--dz)">Xem tiến độ ›</span></h5>${goalsSaved().map(g => { const pc = Math.min(100, Math.round(100 * g.saved / g.amount)), rm = reachMonth(p.goals.find(x => x.id === g.id) || {}); return `<div class="catrow"><div class="top"><span>${esc(g.name)}</span><span>${vnd(g.saved)} / ${vnd(g.amount)}</span></div><div class="bar"><div style="width:${pc}%"></div></div><div class="muted" style="font-size:12px;margin-top:3px">${g.saved >= g.amount ? 'Đã đủ' : rm ? 'Dự kiến đủ ' + mLabel(rm) : 'Chưa tính được ngày đủ'}</div></div>`; }).join('')}
+   <div class="catrow"><div class="top"><span>Quỹ bất ngờ <span class="muted">(rút ngay)</span></span><span>${vnd(buffer())}</span></div></div></div>
+  <div class="grid2"><button class="tile" data-act="manual">Nhập khoản chi<small>Tiền mặt, ngân hàng khác</small></button><button class="tile" data-act="waited">Đợi xem lại<small>${S.waited.length} món, đã giữ ${vnd(S.kept)}</small></button>
+  <button class="tile" data-act="savings">Tiến độ tiết kiệm<small>Đã để dành ${vnd(sum(goalsSaved().map(g => g.saved)) + buffer())}</small></button><button class="tile" data-act="split">Chia trước khi đi<small>Biết phần mình trước</small></button><button class="tile" data-act="surprise">Quỹ bất ngờ<small>Rút ngay khi cần</small></button>
+  <button class="tile" data-act="setupm">Thiết lập tháng<small>${S.setupMonth === S.month ? 'Đã xong ' + mShort(S.month) : 'Chưa xong'}</small></button><button class="tile" data-act="nudgeset">Nhắc nhở<small>${nudgeText()}</small></button></div>
   <button class="opt" data-act="privacy"><b>Quyền riêng tư và bật/tắt</b><span class="r">›</span><br><span class="muted">Ở lại trên máy, ngân hàng thấy gì</span></button>`, { title: mLabel(S.month), dossier: true });
 }
 function intro() {
   layer(`<div class="h1" style="margin-top:14px">Tiêu thoải mái. Để dành có chủ đích.</div>
-  <p class="lead">VCB Digibank nay có Dossier. Bạn tự khai tiền về và ngân sách cho từng hạng mục; Dossier giữ kế hoạch trên điện thoại, nhắc bạn trước khi trả tiền, và luôn hỏi trước khi chuyển bất cứ đồng nào.</p>
-  <div class="card"><div class="kv"><span>📝 Bạn tự khai</span><b>Dossier không đọc lịch sử giao dịch</b></div><div class="kv"><span>🗓 Mỗi tháng</span><b>Thiết lập lại vào đầu tháng</b></div><div class="kv"><span>🔒 Riêng tư</span><b>Kế hoạch nằm trên máy bạn</b></div><div class="kv"><span>🤝 Bạn quyết</span><b>Không khoá tiền, không tự chuyển</b></div></div>
-  <button class="dbtn solid" data-act="setupf">Bắt đầu: 15 câu hỏi</button>`, { title: 'Giới thiệu', dossier: true });
+  <p class="lead">Dossier cho bạn biết hôm nay còn tiêu được bao nhiêu. Đầu tháng bạn ghi số tiền nhận được và định chi bao nhiêu cho từng khoản. Sắp tiêu quá tay thì Dossier nhắc. Tiền chỉ chuyển đi khi bạn bấm đồng ý.</p>
+  <div class="card"><div class="kv"><span>Số liệu</span><b>Do bạn tự nhập</b></div><div class="kv"><span>Mỗi tháng</span><b>Xem lại một lần vào đầu tháng</b></div><div class="kv"><span>Dữ liệu</span><b>Chỉ bạn và VCB đọc được</b></div><div class="kv"><span>Chuyển tiền</span><b>Chỉ khi bạn đồng ý</b></div></div>
+  <button class="dbtn solid" data-act="setupf">Bắt đầu: 14 câu hỏi</button>`, { title: 'Giới thiệu', dossier: true });
 }
 
-/* ---------- Smart setup: the user's own answers (first time 15 questions, every month 13) ---------- */
+/* ---------- Smart setup: the user's own answers (first time 14 questions, every month 13) ---------- */
 const money = (path, val, ph = '') => `<input class="inp" inputmode="numeric" data-bind="${path}" data-num value="${val ?? ''}" placeholder="${ph}">`;
 const lastHint = id => { const L = S.last; if (!L || !L.budgets) return ''; const b = L.budgets[id], s = L.spent?.[id] || 0; return b != null ? `<div class="muted" style="margin-top:6px">${mShort(L.month)}: bạn đặt ${vnd(b)}, đã tiêu ${vnd(s)}${s > b ? ' <span class="warn">(vượt)</span>' : ''}.</div>` : ''; };
 function catQ(id) { const c = CAT(id); return { key: id, render: () => `<div class="h1">${S.mode === 'month' ? 'Tháng này' : 'Mỗi tháng'}, bạn dành bao nhiêu cho <span style="color:var(--dz)">${c.name}</span>?</div>
@@ -708,9 +724,8 @@ const QS = {
       <div class="two"><input class="inp" inputmode="numeric" data-bind="goals.${i}.amount" data-num value="${g.amount}" placeholder="Số tiền"><input class="inp" inputmode="numeric" data-bind="goals.${i}.months" data-num value="${g.months}" placeholder="Số tháng"></div>
       <div class="muted" style="margin-top:4px">Số tiền (đ) và số tháng</div></div>`).join('')}
     <button class="dbtn" data-act="gadd">+ Thêm mục tiêu</button>` },
-  nudge: { render: () => `<div class="h1">Dossier nhắc bạn thế nào?</div><p class="lead">Đầu tháng và ngày tiền về Dossier luôn nhắc. Còn lại do bạn chọn.</p>
-    ${[['offtrack', 'Chỉ khi tôi lệch kế hoạch', 'Mặc định. Im lặng khi bạn đang ổn.'], ['daily', 'Mỗi ngày', 'Báo số còn được tiêu hôm nay.'], ['weekly', 'Mỗi tuần', 'Tổng kết vào Chủ nhật.']].map(([k, l, d]) =>
-      `<button class="opt ${S.ans.nudge.mode === k ? 'on' : ''}" data-act="set" data-k="ans.nudge.mode" data-v="${k}"><b>${l}</b><br><span class="muted">${d}</span></button>`).join('')}
+  nudge: { render: () => `<div class="h1">Dossier nhắc bạn thế nào?</div><p class="lead">Chọn bao nhiêu cách cũng được. Đầu tháng và ngày tiền về thì Dossier luôn nhắc.</p>
+    ${NUDGES.map(([k, l, d]) => `<button class="opt chk ${S.ans.nudge.modes.includes(k) ? 'on' : ''}" data-act="tog" data-k="ans.nudge.modes" data-v="${k}"><span class="box">${S.ans.nudge.modes.includes(k) ? '✓' : ''}</span><b>${l}</b><br><span class="muted">${d}</span></button>`).join('')}
     <div class="lbl"><span>Vào lúc</span></div><div class="chips">${['07:30', '12:00', '20:00', '21:30'].map(h => `<button class="chip ${S.ans.nudge.time === h ? 'on' : ''}" data-act="set" data-k="ans.nudge.time" data-v="${h}">${h}</button>`).join('')}</div>` },
   pin: { render: () => `<div class="h1">Câu cuối: đặt mã PIN cho kế hoạch</div><input class="inp" id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="6 chữ số" value="246810">
     <details><summary>Vì sao cần PIN? (bỏ qua được)</summary><p class="lead" style="font-size:13px">Câu trả lời của bạn được mã hoá ngay trên điện thoại bằng PIN này. Ngân hàng chỉ giữ bản đã mã hoá, không mở được.</p></details>` },
@@ -722,8 +737,8 @@ function setup() {
   <div class="qcount"><span>Câu ${i + 1}/${n}</span><span>${n - i - 1 ? `còn ${n - i - 1} câu` : 'câu cuối'}</span></div>
   ${S.mode === 'month' && i === 0 ? `<div class="plain">Đầu ${mShort(S.month)}: kiểm tra lại kế hoạch. Mọi câu đã điền sẵn theo tháng trước, giữ nguyên thì bấm Tiếp.</div>` : ''}
   ${QS[key].render()}
-  <button class="dbtn solid" data-act="qnext">${i < n - 1 ? (S.mode === 'month' ? 'Tiếp (giữ hoặc đã sửa)' : 'Tiếp') : 'Xem phân tích'}</button>${i ? '<button class="dbtn" data-act="qback">Quay lại</button>' : ''}`,
-    { title: S.mode === 'month' ? 'Thiết lập ' + mShort(S.month) : 'Thiết lập', dossier: true });
+  <button class="dbtn solid" data-act="qnext">${i < n - 1 ? (S.mode === 'month' ? 'Tiếp (giữ hoặc đã sửa)' : 'Tiếp') : 'Xem phân tích'}</button>${i ? '<button class="prevq" data-act="qback">‹ Câu trước</button>' : ''}`,
+    { title: S.mode === 'month' ? 'Thiết lập ' + mShort(S.month) : 'Thiết lập', dossier: true, flow: true });
 }
 
 /* analysis of the user's own numbers, then the surprise-fund question, then the plan */
@@ -740,7 +755,7 @@ function analysis() {
   <div class="card"><h5>Dossier ghi nhận</h5><div class="kv"><span>Mức mỗi ngày cho khoản linh hoạt</span><b>${vnd(Math.floor(p.flexBudget / daysIn(S.month) / 1000) * 1000)}</b></div>
   <div class="kv"><span>Lúc dễ chi bốc đồng</span><b>${habits.join(', ') || 'Không chọn'}</b></div>${S.ans.eventAmt > 0 ? `<div class="kv"><span>Dành cho sự kiện</span><b>${vnd(S.ans.eventAmt)}</b></div>` : ''}
   <div class="kv"><span>Mục tiêu</span><b>${S.goals.length} mục tiêu, ${vnd(sum(S.goals.map(g => g.amount)))}</b></div></div>
-  ${p.surplusRaw >= 0 ? '<button class="dbtn solid" data-act="tosurprise">Tiếp: quỹ cho bất ngờ</button>' : ''}<button class="dbtn" data-act="qback2">Sửa lại số</button>`, { title: 'Phân tích', dossier: true });
+  ${p.surplusRaw >= 0 ? '<button class="dbtn solid" data-act="tosurprise">Tiếp: quỹ cho bất ngờ</button>' : ''}<button class="prevq" data-act="qback2">‹ Câu trước</button>`, { title: 'Phân tích', dossier: true, flow: true });
 }
 function surpriseQ() {
   const p = P();
@@ -752,28 +767,53 @@ function surpriseQ() {
   <div class="kv" style="margin-top:8px"><span>Tổng mỗi tháng</span><b id="bufTot">${vnd(Math.min(p.surplus, p.suggest + (+S.ans.bufferExtra || 0)))}</b></div></div>
   <div class="card"><h5>Cách giữ tiền</h5><div class="kv"><span>Sản phẩm</span><b>Kỳ hạn 1 tháng, 2,1%/năm</b></div><div class="kv"><span>Rút trước hạn</span><b>Bất cứ lúc nào, tiền về ngay</b></div><div class="kv"><span>Phần rút trước hạn</span><b>Tính lãi không kỳ hạn</b></div></div>
   <button class="dbtn solid" data-act="bufyes">Có, lưu <span id="bufTot2">${vnd(Math.min(p.surplus, p.suggest + (+S.ans.bufferExtra || 0)))}</span> mỗi tháng</button>
-  <button class="dbtn" data-act="bufno">Không, dồn hết cho mục tiêu</button>`, { title: 'Quỹ bất ngờ', dossier: true });
+  <button class="dbtn" data-act="bufno">Không, dồn hết cho mục tiêu</button><button class="prevq" data-act="back">‹ Bước trước</button>`, { title: 'Quỹ bất ngờ', dossier: true, flow: true });
 }
 function planScreen() {
   const lv = S.ans.level, names = { easy: ['Nhẹ nhàng', 'giữ nguyên ngân sách linh hoạt'], balanced: ['Cân bằng', 'bớt 10% khoản linh hoạt'], ambitious: ['Quyết tâm', 'bớt 20% khoản linh hoạt'] };
   const all = Object.fromEntries(Object.keys(names).map(k => [k, SAGE.plan(S.ans, goalsSaved(), k, buffer(), PRODUCTS)])), p = all[lv];
   layer(`<div class="h1">Kế hoạch để dành</div><p class="lead">Chọn mức. Đổi lại được vào mỗi lần thiết lập tháng.</p>
   ${Object.entries(names).map(([k, [n, d]]) => `<button class="opt ${lv === k ? 'on' : ''}" data-act="set" data-k="ans.level" data-v="${k}"><b>${n}</b><span class="r">${vnd(all[k].surplus)}/tháng</span><br><span class="muted">${d}</span></button>`).join('')}
-  <div class="card"><h5>Chia mỗi tháng</h5><div class="kv"><span>☂ Quỹ bất ngờ</span><b>${vnd(p.toBuffer)}</b></div>
-  ${p.goals.map(g => `<div class="kv"><span>🎯 ${esc(g.name)}<br><span class="muted">${pname(g.productId)}${g.interest ? ', +' + vnd(g.interest) + ' lãi' : ''}</span></span><b>${vnd(g.monthly)}<br><span class="muted">${g.monthsToGoal > 0 ? (g.monthsToGoal <= g.months ? `đủ sau ${g.monthsToGoal} tháng` : `<span class="warn">${g.monthsToGoal} tháng, chậm hơn ${g.monthsToGoal - g.months}</span>`) : g.monthsToGoal === 0 ? 'đã đủ' : '<span class="warn">chưa đủ tiền</span>'}</span></b></div>`).join('')}
+  <div class="card"><h5>Chia mỗi tháng</h5><div class="kv"><span>Quỹ bất ngờ</span><b>${vnd(p.toBuffer)}</b></div>
+  ${p.goals.map(g => `<div class="kv"><span>${esc(g.name)}<br><span class="muted">${pname(g.productId)}${g.interest ? ', +' + vnd(g.interest) + ' lãi' : ''}</span></span><b>${vnd(g.monthly)}<br><span class="muted">${g.monthsToGoal > 0 ? (g.monthsToGoal <= g.months ? `đủ sau ${g.monthsToGoal} tháng` : `<span class="warn">${g.monthsToGoal} tháng, chậm hơn ${g.monthsToGoal - g.months}</span>`) : g.monthsToGoal === 0 ? 'đã đủ' : '<span class="warn">chưa đủ tiền</span>'}</span></b></div>`).join('')}
   ${p.goals.some(g => g.monthsToGoal > g.months || g.monthsToGoal < 0) ? `<div class="muted warn" style="margin-top:6px">Phần dư chưa đủ cho mọi mục tiêu đúng hạn. Thử mức Quyết tâm, kéo dài thời hạn, hoặc giảm Quỹ bất ngờ.</div>` : ''}</div>
   <div class="card"><div class="kv"><span>Hỏi bạn vào</span><b>ngày ${S.ans.payday} mỗi tháng</b></div><div class="kv"><span>Thiết lập lại</span><b>đầu mỗi tháng</b></div></div>
-  <button class="dbtn solid" data-act="finish">Bắt đầu, hỏi tôi vào ngày tiền về</button>`, { title: 'Kế hoạch', dossier: true });
+  <button class="dbtn solid" data-act="finish">Bắt đầu, hỏi tôi vào ngày tiền về</button><button class="prevq" data-act="back">‹ Bước trước</button>`, { title: 'Kế hoạch', dossier: true, flow: true });
 }
 
 /* ---------- payday: always asks ---------- */
 function offer() {
   if (needsSetup() || !S.onboarded) return open(setupGate);
   const p = P();
-  layer(`<div class="h1">${vnd(S.ans.income)} vừa về</div><p class="lead">Chuyển một phần trước khi tháng bắt đầu? Không có đồng nào di chuyển nếu bạn chưa đồng ý.</p>
-  <div class="card"><div class="kv"><span>☂ Quỹ bất ngờ</span><b>${vnd(p.toBuffer)}</b></div>${p.goals.map(g => `<div class="kv"><span>🎯 ${esc(g.name)}</span><b>${vnd(g.monthly)}</b></div>`).join('')}
-  <div class="kv"><span>Còn lại để tiêu</span><b>${vnd(today().base)} mỗi ngày</b></div></div>
-  <button class="dbtn solid" data-act="accept">Chuyển ${vnd(p.surplus)}</button><button class="dbtn" data-act="notnow">Để sau</button>`, { title: 'Ngày tiền về', dossier: true });
+  const goalCard = g => { const pr = prod(g.productId), rm = reachMonth(g), saved = g.saved || 0;
+    return `<div class="card"><h5>${esc(g.name)}<span class="r">${vnd(g.monthly)}</span></h5>
+    <div class="kv"><span>Gửi vào</span><b>${pr.months ? `Sổ tiết kiệm kỳ hạn ${pr.months} tháng` : 'Tiết kiệm không kỳ hạn'}, ${pct(pr.rate)}</b></div>
+    <div class="kv"><span>${pr.months ? 'Sổ này đáo hạn' : 'Rút'}</span><b>${pr.months ? payDate(S.month, pr.months) : 'lúc nào cũng được'}</b></div>
+    <div class="kv"><span>Sau lần này</span><b>${vnd(saved + g.monthly)} / ${vnd(g.amount)}</b></div>
+    <div class="kv"><span>Dự kiến đủ tiền</span><b class="${rm && rm <= deadline(g) ? '' : 'warn'}">${rm ? mLabel(rm) : 'chưa đủ với mức này'}</b></div></div>`; };
+  layer(`<div class="h1">${vnd(S.ans.income)} vừa về</div><p class="lead">Dossier đề xuất gửi ${vnd(p.surplus)} vào tiết kiệm. Bạn xem từng khoản bên dưới. Chưa bấm đồng ý thì chưa có đồng nào bị chuyển.</p>
+  <div class="plain"><b>Tiền được gửi thế nào?</b> Mỗi lần bạn đồng ý, VCB mở một sổ tiết kiệm mới cho từng mục tiêu, đứng tên bạn. Đến hạn, gốc và lãi tự cộng vào tài khoản mục tiêu đó. Cần tiền sớm vẫn rút được, phần rút trước hạn chỉ tính lãi không kỳ hạn ${pct(PRODUCTS[0].earlyRate)}.</div>
+  ${p.goals.filter(g => g.monthly > 0).map(goalCard).join('')}
+  ${p.toBuffer ? `<div class="card"><h5>Quỹ bất ngờ<span class="r">${vnd(p.toBuffer)}</span></h5><div class="kv"><span>Gửi vào</span><b>Kỳ hạn 1 tháng, ${pct(prod('t1').rate)}</b></div><div class="kv"><span>Rút</span><b>Ngay lập tức, kể cả trước hạn</b></div><div class="kv"><span>Sau lần này</span><b>${vnd(buffer() + p.toBuffer)}</b></div></div>` : ''}
+  <div class="card"><div class="kv"><span>Tổng gửi</span><b>${vnd(p.surplus)}</b></div><div class="kv"><span>Còn lại để tiêu</span><b>${vnd(today().base)} mỗi ngày</b></div></div>
+  <button class="dbtn solid" data-act="accept">Đồng ý gửi ${vnd(p.surplus)}</button><button class="dbtn" data-act="notnow">Để sau</button>`, { title: 'Ngày tiền về', dossier: true });
+}
+function savings() {
+  const p = S.onboarded ? P() : null, gs = goalsSaved(), tot = sum(gs.map(g => g.saved)) + buffer();
+  const row = g => { const pg = p && p.goals.find(x => x.id === g.id) || { monthly: 0, monthsToGoal: -1 }, rm = reachMonth(pg), dl = deadline(g), pc = Math.min(100, Math.round(100 * g.saved / g.amount));
+    const sav = ACC.find(a => a.goal === g.id), late = rm && rm > dl ? (+rm.slice(0, 4) - +dl.slice(0, 4)) * 12 + (+rm.slice(5) - +dl.slice(5)) : 0;
+    return `<div class="card"><h5>${esc(g.name)}<span class="r">${pc}%</span></h5>
+    <div class="bar big"><div style="width:${pc}%"></div></div>
+    <div class="kv"><span>Đã để dành</span><b>${vnd(g.saved)} / ${vnd(g.amount)}</b></div>
+    <div class="kv"><span>Còn thiếu</span><b>${vnd(Math.max(0, g.amount - g.saved))}</b></div>
+    <div class="kv"><span>Mỗi tháng gửi</span><b>${vnd(pg.monthly)}${sav ? ', ' + pname(sav.product_id).toLowerCase() : ''}</b></div>
+    <div class="kv"><span>Dự kiến đủ</span><b class="${rm && !late ? 'ok-t' : 'warn'}">${g.saved >= g.amount ? 'Đã đủ' : rm ? mLabel(rm) : 'Chưa tính được'}</b></div>
+    <div class="kv"><span>Hạn bạn đặt</span><b>${mLabel(dl)}${g.saved >= g.amount ? '' : late ? `, <span class="warn">chậm ${late} tháng</span>` : rm ? ', kịp hạn' : ''}</b></div></div>`; };
+  layer(`<div class="center" style="margin-top:6px"><div class="muted">Tổng đã để dành</div><div style="font:700 36px var(--font);letter-spacing:-.02em">${vnd(tot)}</div>
+  <div class="muted">${S.deposits.length} lần gửi, lần gần nhất ${S.deposits.length ? `ngày ${S.deposits.at(-1).day}/${+S.deposits.at(-1).month.slice(5)}` : 'chưa có'}</div></div>
+  ${gs.map(row).join('')}
+  <div class="card"><h5>Quỹ bất ngờ<span class="r">${vnd(buffer())}</span></h5><div class="kv"><span>Gửi vào</span><b>Kỳ hạn 1 tháng, rút ngay</b></div>${p ? `<div class="kv"><span>Mỗi tháng gửi</span><b>${vnd(p.toBuffer)}</b></div>` : ''}<button class="dbtn" data-act="surprise">Rút tiền</button></div>
+  <div class="sec">Các lần gửi</div><div class="list">${S.deposits.slice().reverse().map(d => `<div class="it"><div><b>Ngày ${d.day}/${+d.month.slice(5)}/${d.month.slice(0, 4)}</b><small>${d.goals.map(l => `${esc(l.name)} ${vnd(l.amount)}${l.due ? ', đáo hạn ' + l.due : ''}`).join('; ')}${d.buffer ? `; Quỹ bất ngờ ${vnd(d.buffer)}` : ''}</small></div><span class="r">${vnd(d.total)}</span></div>`).join('') || '<div class="muted" style="margin-top:8px">Chưa gửi lần nào. Dossier hỏi bạn vào ngày tiền về.</div>'}</div>`, { title: 'Tiến độ tiết kiệm', dossier: true });
 }
 function setupGate() { layer(`<div class="h1">Thiết lập ${mShort(S.month)} trước đã</div><p class="lead">Dossier cần số bạn khai cho tháng này để tính phần để dành. Khoảng 2 phút, mọi câu đã điền sẵn.</p><button class="dbtn solid" data-act="setupm">Thiết lập ${mShort(S.month)}</button>`, { title: 'Ngày tiền về', dossier: true }); }
 function notNow() {
@@ -811,16 +851,16 @@ function manual() {
 function nudgeSet() { layer(QS.nudge.render() + '<button class="dbtn solid" data-act="back">Xong</button>', { title: 'Nhắc nhở', dossier: true }); }
 async function privacy() {
   const v = await api('/relay/v2/vault?deviceId=' + DK.id), led = await api('/relay/v2/ledger?deviceId=' + DK.id), fp = await SSPCrypto.fingerprint(DK.pubJwk), bfp = await E2E.fingerprint(BANKPUB);
-  layer(`<div class="plain">🔐 <b>Mã hoá đầu cuối.</b> Dữ liệu chi tiêu được khoá ngay trên điện thoại. Chỉ bạn và VCB mở được, nhà cung cấp Dossier thì không.</div>
-  <div class="card"><h5>📱 Bạn</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng mã PIN: số tiền bạn khai, ngân sách, thói quen, mục tiêu, giao dịch đã gắn hạng mục.</p></div>
-  <div class="card"><h5>🏦 VCB</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng khoá riêng của ngân hàng: kế hoạch của bạn và các lệnh chuyển tiền bạn đã đồng ý.</p></div>
-  <div class="card"><h5>🚫 Nhà cung cấp Dossier</h5><p style="font-size:14.5px;line-height:1.5">Chỉ chuyển tiếp dữ liệu đã mã hoá. Không có khoá, không đọc được số tiền, hạng mục hay mục tiêu của bạn.</p></div>
+  layer(`<div class="plain"><b>Mã hoá đầu cuối.</b> Dữ liệu chi tiêu được khoá ngay trên điện thoại. Chỉ bạn và VCB mở được, nhà cung cấp Dossier thì không.</div>
+  <div class="card"><h5>Bạn</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng mã PIN: số tiền bạn khai, ngân sách, thói quen, mục tiêu, giao dịch đã gắn hạng mục.</p></div>
+  <div class="card"><h5>VCB</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng khoá riêng của ngân hàng: kế hoạch của bạn và các lệnh chuyển tiền bạn đã đồng ý.</p></div>
+  <div class="card"><h5>Nhà cung cấp Dossier</h5><p style="font-size:14.5px;line-height:1.5">Chỉ chuyển tiếp dữ liệu đã mã hoá. Không có khoá, không đọc được số tiền, hạng mục hay mục tiêu của bạn.</p></div>
   <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>Dossier đang ${S.protocolOn ? 'bật' : 'tạm dừng'}</b><br><span class="muted">${S.protocolOn ? 'Nhắc lúc thanh toán và hỏi vào ngày tiền về.' : 'Không nhắc, không hỏi. Bật lại lúc nào cũng được.'}</span></div><button class="switch ${S.protocolOn ? '' : 'off'}" data-act="toggle"></button></div>
   <details><summary>Chi tiết kỹ thuật</summary>
   <div class="card"><h5>Cách khoá</h5><div class="kv"><span>Dữ liệu</span><b>AES-256-GCM, khoá mới mỗi lần</b></div><div class="kv"><span>Khoá cho VCB</span><b>ECDH P-256 + HKDF</b></div><div class="kv"><span>Khoá cho bạn</span><b>PBKDF2 từ PIN</b></div><div class="kv"><span>Lệnh chuyển tiền</span><b>Ký ECDSA trên máy</b></div></div>
   <div class="card"><h5>Bản máy chủ Dossier đang giữ</h5><p class="mono">${v ? v.body.ct.slice(0, 160) + '…' : 'chưa tạo'}</p></div>
   <div class="card"><h5>Dấu khoá</h5><div class="kv"><span>Khoá VCB (ghim trong app ngân hàng)</span><span class="mono">${bfp}</span></div><div class="kv"><span>Khoá thiết bị</span><span class="mono">${fp}</span></div></div>
-  <div class="card"><h5>Sổ đồng ý (đã ký, nối chuỗi, đã mã hoá)</h5>${led.map(r => `<div class="kv"><span>#${r.seq} 🔒 nội dung đã mã hoá</span><span class="mono">${r.hash.slice(0, 10)}…</span></div>`).join('') || '<span class="muted">Chưa có quyết định nào</span>'}
+  <div class="card"><h5>Sổ đồng ý (đã ký, nối chuỗi, đã mã hoá)</h5>${led.map(r => `<div class="kv"><span>#${r.seq} nội dung đã mã hoá</span><span class="mono">${r.hash.slice(0, 10)}…</span></div>`).join('') || '<span class="muted">Chưa có quyết định nào</span>'}
   <button class="dbtn" data-act="verify">Kiểm tra chuỗi</button></div></details>`, { title: 'Quyền riêng tư', dossier: true });
 }
 
@@ -857,12 +897,12 @@ function nudge(quiet) {
   if (!S.onboarded) return toast('Thiết lập Dossier trước: chạm thẻ Dossier trên trang chủ');
   if (needsSetup()) return notify(`Chưa thiết lập ${mShort(S.month)}`, 'Dossier đang tạm dùng ngân sách tháng trước.', 'setupm', 'Thiết lập ngay');
   const p = P(), sp = spentBy(), flexSpent = sum(FLEX.map(k => sp[k])), expected = Math.round(p.flexBudget * (S.day - 1) / daysIn(S.month) / 1000) * 1000, t = today();
-  const off = flexSpent > expected * 1.1 || t.left < 0, mode = S.ans.nudge.mode;
-  if (mode === 'offtrack' && !off) return quiet ? toast(`Ngày ${S.day}: bạn đang đúng kế hoạch, Dossier không nhắc.`) : toast(`Bạn đang đúng kế hoạch nên Dossier im lặng (chế độ: chỉ khi lệch). Đổi trong Nhắc nhở.`);
-  if (mode === 'weekly' && quiet && S.day % 7) return toast(`Ngày ${S.day}: nhắc hằng tuần vào Chủ nhật.`);
-  const goal = goalsSaved()[0];
-  notify(off ? `Bạn đang tiêu nhanh hơn kế hoạch` : `Hôm nay còn ${vnd(t.left)}`,
-    off ? `Khoản linh hoạt đã dùng ${vnd(flexSpent)}, kế hoạch tới hôm nay là ${vnd(expected)}. Hôm nay còn ${vnd(t.left)}.` : `Mức mỗi ngày ${vnd(t.base)}.${goal ? ` ${esc(goal.name)}: ${Math.round(100 * goal.saved / goal.amount)}%.` : ''}`, 'hub', 'Mở Dossier');
+  const off = flexSpent > expected * 1.1 || t.left < 0, m = S.ans.nudge.modes, sunday = S.day % 7 === 0;
+  const goal = goalsSaved()[0], goalTxt = goal ? ` ${esc(goal.name)}: ${Math.round(100 * goal.saved / goal.amount)}%.` : '';
+  if (off && m.includes('offtrack')) return notify('Bạn đang tiêu nhanh hơn kế hoạch', `Khoản linh hoạt đã dùng ${vnd(flexSpent)}, kế hoạch tới hôm nay là ${vnd(expected)}. Hôm nay còn ${vnd(t.left)}.`, 'hub', 'Mở Dossier');
+  if (m.includes('weekly') && (sunday || !quiet && !m.includes('daily'))) return notify('Tổng kết tuần', `Đã tiêu ${vnd(flexSpent)} cho khoản linh hoạt, kế hoạch tới hôm nay là ${vnd(expected)}.${goalTxt}`, 'savings', 'Xem tiết kiệm');
+  if (m.includes('daily')) return notify(`Hôm nay còn ${vnd(t.left)}`, `Mức mỗi ngày ${vnd(t.base)}.${goalTxt}`, 'hub', 'Mở Dossier');
+  toast(m.length ? `Ngày ${S.day}: bạn đang ổn, Dossier chưa cần nhắc (${nudgeText()}).` : `Bạn chỉ bật nhắc đầu tháng và ngày tiền về.`);
 }
 async function serverView() {
   document.querySelectorAll('.over').forEach(e => e.remove());
@@ -874,7 +914,7 @@ async function serverView() {
   const d = document.createElement('div'); d.className = 'over';
   d.innerHTML = `<div class="win"><button class="x" data-act="overx">✕</button>
   <div class="brand" style="font-size:18px"><span class="gem"></span>Mã hoá đầu cuối: ai đọc được gì?</div>
-  <div class="flow"><span>📱 Điện thoại khoá dữ liệu</span>→<span class="lock">🔒 Máy chủ Dossier chỉ lưu và chuyển tiếp</span>→<span>🏦 VCB mở bằng khoá riêng</span></div>
+  <div class="flow"><span>Điện thoại khoá dữ liệu</span>→<span class="lock">Máy chủ Dossier chỉ lưu và chuyển tiếp</span>→<span>VCB mở bằng khoá riêng</span></div>
   <div class="sv"><div class="col"><h3>Máy chủ Dossier (nhà cung cấp)</h3><div class="who">Toàn bộ những gì cơ sở dữ liệu của nhà cung cấp đang giữ về thiết bị này. Không có khoá nào để mở.</div>
     <div class="rec"><b>Kho kế hoạch</b>${vault ? `<div class="mono">${cut(vault.body.ct)}</div><div class="muted" style="margin-top:4px">Khoá bọc cho VCB và cho PIN của bạn, cũng đã mã hoá.</div>` : '<span class="muted">Chưa có (thiết lập xong sẽ có)</span>'}</div>
     ${mine.map(r => `<div class="rec"><b>Lệnh #${r.seq}</b><div class="muted">Thiết bị ${esc(r.device)}, lúc ${new Date(r.ts).toLocaleTimeString('vi-VN')}</div><div class="mono">${cut(r.envelope.box.body.ct)}</div></div>`).join('') || '<div class="rec muted">Chưa có lệnh chuyển tiền nào.</div>'}
@@ -938,26 +978,32 @@ document.addEventListener('click', async e => {
     setupf: () => { S.mode = 'first'; S.step = 0; open(setup); }, setupm: () => { S.mode = 'month'; S.step = 0; STACK = []; open(setup); },
     set: () => { setPath(b.dataset.k, isNaN(+v) ? v : +v); save(); rerender(); },
     tog: () => { const arr = b.dataset.k.split('.').reduce((o, k) => o[k], S), i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v); save(); rerender(); },
-    gadd: () => { S.goals.push({ id: 'g' + Date.now().toString(36), name: '', amount: 1000000, months: 6 }); save(); rerender(); },
+    gadd: () => { S.goals.push({ id: 'g' + Date.now().toString(36), name: '', amount: 1000000, months: 6, start: S.month }); save(); rerender(); },
     gdel: () => { if (S.goals.length <= 1) return toast('Cần ít nhất một mục tiêu'); S.goals.splice(+v, 1); save(); rerender(); },
     qnext: async () => { const list = QLIST(S.mode);
       if (list[S.step] === 'goals' && S.goals.some(g => !g.name || !(g.amount > 0) || !(g.months > 0))) return toast('Mỗi mục tiêu cần tên, số tiền và số tháng');
       if (list[S.step] === 'pin') { PIN = $('#pinIn').value; if (!/^\d{6}$/.test(PIN)) return toast('PIN gồm 6 chữ số'); S.pinSet = true; }
       if (S.step < list.length - 1) { S.step++; save(); setup(); } else { await syncVault(); STACK.push(analysis); analysis(); } },
-    qback: () => { S.step--; setup(); }, qback2: () => { STACK.pop(); S.step = QLIST(S.mode).indexOf('thiet_yeu'); setup(); },
+    qback: () => { S.step--; setup(); }, qback2: () => { STACK.pop(); S.step = QLIST(S.mode).length - 1; setup(); },
+    flowexit: () => { S.step = 0; save(); STACK = STACK.filter(f => ![setup, analysis, surpriseQ, planScreen].includes(f)); const f = STACK.at(-1); f ? f() : home(); toast('Đã thoát thiết lập. Câu trả lời vẫn được giữ.'); },
     tosurprise: () => open(surpriseQ), bufyes: () => { S.ans.bufferYes = true; save(); open(planScreen); }, bufno: () => { S.ans.bufferYes = false; save(); open(planScreen); },
-    finish: async () => { const first = !S.onboarded; S.onboarded = true; S.setupMonth = S.month; if (S.paidMonth === S.month || first) S.offerPending = true; save(); await syncVault(); home();
+    finish: async () => { const first = !S.onboarded; S.goals.forEach(g => g.start ||= S.month); S.onboarded = true; S.setupMonth = S.month; if (S.paidMonth === S.month || first) S.offerPending = true; save(); await syncVault(); home();
       if (first && untagged().length) setTimeout(() => notify(`${untagged().length} giao dịch từ đầu tháng chưa có hạng mục`, 'Dossier không tự đọc lịch sử. Gắn hạng mục cho chúng để biết đúng còn tiêu được bao nhiêu.', 'history', 'Gắn ngay'), 600);
       else toast(`Đã thiết lập ${mShort(S.month)}. Dossier sẽ hỏi bạn vào ngày ${S.ans.payday}.`); },
     offer: () => open(offer), notnow: () => open(notNow),
     accept: async () => { const p = P(); const r = await signAndSend('sweep.accept', { amount: p.surplus, toBuffer: p.toBuffer, goals: p.goals.map(g => ({ gid: g.id, name: g.name, amount: g.monthly, productId: g.productId })) });
-      if (r.error) return toast(r.error); ACC = await api('/bank/accounts'); S.offerPending = false; save(); home(); toast(`Đã chuyển ${vnd(p.surplus)}. Đã ký và ghi sổ (#${r.ledger.seq}).`); },
+      if (r.error) return toast(r.error); const before = Object.fromEntries(goalsSaved().map(g => [g.id, g.saved]));
+      ACC = await api('/bank/accounts'); S.offerPending = false;
+      const lines = p.goals.filter(g => g.monthly > 0).map(g => { const pr = prod(g.productId); return { gid: g.id, name: g.name, amount: g.monthly, productId: g.productId, due: pr.months ? payDate(S.month, pr.months) : null }; });
+      S.deposits.push({ month: S.month, day: S.day, total: p.surplus, buffer: p.toBuffer, goals: lines, seq: r.ledger.seq }); save(); home();
+      notify(`Đã gửi ${vnd(p.surplus)} vào tiết kiệm`, lines.map(l => `${esc(l.name)}: ${vnd(l.amount)}, ${pname(l.productId).toLowerCase()}${l.due ? ', đáo hạn ' + l.due : ''}.`).join(' ') + (p.toBuffer ? ` Quỹ bất ngờ: ${vnd(p.toBuffer)}, rút ngay khi cần.` : ''), 'savings', 'Xem tiến độ');
+      goalMilestones(before); },
     reason: async () => { await signAndSend('sweep.decline', { reason: v === 'skip' ? null : v }); S.offerPending = false; save(); home(); toast('Tiền vẫn ở tài khoản. Dossier hỏi lại vào ngày tiền về tháng sau.'); },
     waited: () => open(waited), wbuy: () => { const w = S.waited.splice(+v, 1)[0]; save(); startPay({ ...w }); },
     wdrop: () => { const w = S.waited.splice(+v, 1)[0]; S.kept += w.amount; save(); rerender(); toast(`${vnd(w.amount)} vẫn là của bạn.`); },
     split: () => open(split), calc: () => { split.tot = +$('#sTot').value || 0; split.ppl = +$('#sPpl').value || 1; rerender(); },
     copymsg: () => { try { navigator.clipboard.writeText(document.querySelector('.layer .card p').textContent); } catch {} toast('Đã sao chép tin nhắn, dán vào nhóm chat.'); },
-    surprise: () => open(surprise),
+    surprise: () => open(surprise), savings: () => open(savings),
     withdraw: async () => { const am = +$('#wAmt').value.replace(/\D/g, ''); const r = await signAndSend('buffer.withdraw', { amount: am });
       if (r.error) return toast(r.error); ACC = await api('/bank/accounts'); rerender(); toast(`Đã rút ${vnd(am)} về tài khoản thanh toán, ngay lập tức (#${r.ledger.seq}).`); },
     nudgeset: () => open(nudgeSet), privacy: () => open(privacy),
@@ -971,7 +1017,7 @@ document.addEventListener('click', async e => {
   if (A[a]) A[a]();
 });
 function runNote(act) { S.notes.forEach(n => n.read = true); save();
-  ({ setupm: () => { S.mode = 'month'; S.step = 0; STACK = []; open(setup); }, offer: () => { STACK = []; open(offer); }, hub: () => { STACK = []; open(hub); },
+  ({ setupm: () => { S.mode = 'month'; S.step = 0; STACK = []; open(setup); }, offer: () => { STACK = []; open(offer); }, hub: () => { STACK = []; open(hub); }, savings: () => { STACK = []; open(savings); },
      waited: () => { STACK = []; open(waited); }, history: () => { STACK = []; TAGGING = null; open(historyScreen); } })[act]?.(); }
 
 /* ---------- presenter panel ---------- */
@@ -981,7 +1027,6 @@ const ICONS = {
   d: '<svg viewBox="0 0 46 46"><path d="M6 12q0-6 6-6h26v26q0 8-8 8H6z" fill="#4B4BF0"/><g fill="#FF6B35"><circle cx="6" cy="6" r="4"/><circle cx="40" cy="6" r="4"/><circle cx="6" cy="40" r="4"/><circle cx="40" cy="40" r="4"/></g></svg>',
   n: '<svg viewBox="0 0 46 46"><path d="M23 2a21 21 0 1 1 0 42H2V23A21 21 0 0 1 23 2z" fill="#fff"/></svg>',
   e: '<svg viewBox="0 0 46 46"><rect width="46" height="46" fill="#121212"/><path d="M15 6v34M31 6v34" stroke="#FF6B35" stroke-width="4" stroke-linecap="round"/><ellipse cx="15" cy="17" rx="5.5" ry="7" fill="#FF6B35"/><ellipse cx="31" cy="29" rx="5.5" ry="7" fill="#FF6B35"/></svg>',
-  h: '<svg viewBox="0 0 46 46"><rect x="2" y="2" width="42" height="42" rx="10" fill="#FFD84D" stroke="#121212" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="23" cy="23" r="9" fill="#4B4BF0"/></svg>',
   v: '<svg viewBox="0 0 46 46"><rect width="46" height="46" rx="23" fill="#F02AC8"/><rect x="13" y="21" width="20" height="16" rx="3" fill="#121212"/><path d="M17 21v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#121212" stroke-width="4"/></svg>',
   r: '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#121212"/><path d="M32 17a11 11 0 1 0 2 9" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round"/><path d="M27 15l6 2-1 6" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
@@ -990,12 +1035,11 @@ const KEYS = [['m', 'Sang tháng mới', 'Ngày 1, Dossier nhắc thiết lập 
   ['d', 'Qua ngày mới', 'Tua thêm một ngày để thấy các nhắc nhở theo lịch.'],
   ['n', 'Nhắc nhở ngay', 'Gửi nhắc nhở theo chế độ người dùng đã chọn.'],
   ['e', 'Mua online', 'Thanh toán trên web, tiện ích Dossier hiện ở góc trang.'],
-  ['h', 'Tô sáng Dossier', 'Viền tím chỉ ra mọi chỗ Dossier nằm trong app.'],
   ['v', 'Máy chủ Dossier thấy gì', 'So sánh: máy chủ chỉ giữ dữ liệu mã hoá, ngân hàng mới mở được.'],
   ['r', 'Làm lại từ đầu', 'Xoá dữ liệu demo, quay về lúc chưa thiết lập.']];
-const ACT = { m: newMonth, p: payday, d: nextDay, n: () => nudge(false), e: checkout, v: serverView, h: () => { S.hl = !S.hl; document.body.classList.toggle('hl', S.hl); save(); }, r: () => DOSSIER_OFFLINE.reset() };
+const ACT = { m: newMonth, p: payday, d: nextDay, n: () => nudge(false), e: checkout, v: serverView, r: () => DOSSIER_OFFLINE.reset() };
 function panel() {
-  $('#pc').innerHTML = `<h1>8 bước demo Dossier</h1><p class="sub">Bấm một bước hoặc nhấn phím tắt.</p>
+  $('#pc').innerHTML = `<h1>7 bước demo Dossier</h1><p class="sub">Bấm một bước hoặc nhấn phím tắt.</p>
   <ul class="steps-x">${KEYS.map(([k, l, d], i) => `<li data-k="${k}">${ICONS[k]}<div><b>${i + 1}. ${l}<kbd>${k.toUpperCase()}</kbd></b><p>${d}</p></div></li>`).join('')}</ul>
   <section class="pc-st"><h2>Trạng thái demo<small>chỉ người trình bày thấy</small></h2><div id="live"></div></section>
   <div class="pc-foot"><small>Demo chạy offline với dữ liệu giả lập. Ảnh nền chỉ minh hoạ vị trí, không phải app chính thức.</small></div>`;
@@ -1020,7 +1064,6 @@ async function boot() {
   DK = await SSPCrypto.deviceKey();
   await Promise.all([api('/bank/devices', { method: 'POST', body: { deviceId: DK.id, publicKeyJwk: DK.pubJwk } }),
     api('/relay/v2/devices', { method: 'POST', body: { deviceId: DK.id, publicKeyJwk: DK.pubJwk } })]);
-  document.body.classList.toggle('hl', !!S.hl);
   panel(); home(); live(); setInterval(live, 700);
 }
 boot();

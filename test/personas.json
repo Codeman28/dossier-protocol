@@ -1,0 +1,32 @@
+[
+ {"key":"P1","name":"Thùy An (persona gốc)","profile":"20 tuổi, năm 2, thuê trọ, gia đình gửi tiền hằng tháng, hay chi bốc đồng tối muộn","startBuffer":600000,
+  "goals":[{"id":"g1","name":"Vé concert","amount":1200000,"months":8},{"id":"g2","name":"Quà sinh nhật mẹ","amount":400000,"months":4}],
+  "months":[
+   {"ans":{"payday":1,"income":4500000,"sources":["Gia đình gửi"],"fixed":{"rent":1800000,"power":140000,"phone":90000},"cats":{"thiet_yeu":900000,"hoc_tap":100000,"giao_thong":200000,"giai_tri":300000,"mua_sam":300000,"an_vat":400000},"habits":["late"]},"level":"balanced","decision":"accept","flexActualPct":1.1},
+   {"ans":{"payday":1,"income":4500000,"sources":["Gia đình gửi"],"fixed":{"rent":1800000,"power":140000,"phone":90000},"cats":{"thiet_yeu":900000,"hoc_tap":100000,"giao_thong":200000,"giai_tri":300000,"mua_sam":300000,"an_vat":400000},"habits":["late"]},"level":"balanced","decision":"accept","flexActualPct":0.95}]},
+ {"key":"P2","name":"Minh (làm thêm, thu nhập không đều)","profile":"21 tuổi, ở ghép, tự trang trải bằng tiền làm thêm, thu nhập lên xuống theo ca","startBuffer":0,
+  "goals":[{"id":"g1","name":"Laptop mới","amount":12000000,"months":12}],
+  "months":[
+   {"ans":{"payday":5,"income":3200000,"sources":["Làm thêm"],"fixed":{"rent":1500000,"power":120000,"phone":70000},"cats":{"thiet_yeu":800000,"hoc_tap":150000,"giao_thong":250000,"giai_tri":200000,"mua_sam":100000,"an_vat":250000}},"level":"easy","decision":"accept","flexActualPct":1.0},
+   {"ans":{"payday":5,"income":5000000,"sources":["Làm thêm"],"fixed":{"rent":1500000,"power":120000,"phone":70000},"cats":{"thiet_yeu":800000,"hoc_tap":150000,"giao_thong":250000,"giai_tri":200000,"mua_sam":100000,"an_vat":250000}},"level":"easy","decision":"accept","flexActualPct":1.0}]},
+ {"key":"P3","name":"Lan (hay mua theo sale)","profile":"20 tuổi, thuê trọ, gia đình gửi và có học bổng, hay mua theo livestream và mùa sale","startBuffer":0,
+  "goals":[{"id":"g1","name":"Du lịch Đà Lạt","amount":2500000,"months":5},{"id":"g2","name":"Khoá IELTS","amount":3000000,"months":6}],
+  "months":[
+   {"ans":{"payday":10,"income":5000000,"sources":["Gia đình gửi","Học bổng"],"fixed":{"rent":2000000,"power":200000,"phone":100000},"cats":{"thiet_yeu":1000000,"hoc_tap":100000,"giao_thong":150000,"giai_tri":300000,"mua_sam":600000,"an_vat":400000},"events":["Lễ, sale lớn"],"eventAmt":300000,"habits":["sale"]},"level":"ambitious","decision":"decline","reason":"Tháng này cần tiêu nhiều","flexActualPct":1.3},
+   {"ans":{"payday":10,"income":5000000,"sources":["Gia đình gửi","Học bổng"],"fixed":{"rent":2000000,"power":200000,"phone":100000},"cats":{"thiet_yeu":1000000,"hoc_tap":100000,"giao_thong":150000,"giai_tri":300000,"mua_sam":600000,"an_vat":400000},"habits":["sale"]},"level":"ambitious","decision":"accept","flexActualPct":1.0}]},
+ {"key":"P4","name":"Huy (ở cùng gia đình)","profile":"19 tuổi, năm nhất, ở nhà bố mẹ nên không tốn tiền nhà, tiền tiêu vặt cố định","startBuffer":0,
+  "goals":[{"id":"g1","name":"Tai nghe","amount":1500000,"months":3},{"id":"g2","name":"Chuyến đi Nhật","amount":6000000,"months":10}],
+  "months":[
+   {"ans":{"payday":1,"income":3000000,"sources":["Gia đình gửi"],"fixed":{"rent":0,"power":0,"phone":100000},"cats":{"thiet_yeu":500000,"hoc_tap":200000,"giao_thong":300000,"giai_tri":300000,"mua_sam":200000,"an_vat":300000},"bufferExtra":100000},"level":"balanced","decision":"accept","flexActualPct":0.9},
+   {"ans":{"payday":1,"income":3000000,"sources":["Gia đình gửi"],"fixed":{"rent":0,"power":0,"phone":100000},"cats":{"thiet_yeu":500000,"hoc_tap":200000,"giao_thong":300000,"giai_tri":300000,"mua_sam":200000,"an_vat":300000},"bufferExtra":100000},"level":"balanced","decision":"accept","flexActualPct":0.9}]},
+ {"key":"P5","name":"Ngọc (thu nhập thấp)","profile":"20 tuổi, thuê trọ rẻ, gia đình gửi ít, tháng đầu khai ngân sách vượt tiền về","startBuffer":0,
+  "goals":[{"id":"g1","name":"Quỹ học phí kỳ sau","amount":1000000,"months":6}],
+  "months":[
+   {"ans":{"payday":15,"income":2500000,"sources":["Gia đình gửi"],"fixed":{"rent":1200000,"power":100000,"phone":50000},"cats":{"thiet_yeu":800000,"hoc_tap":100000,"giao_thong":150000,"giai_tri":100000,"mua_sam":100000,"an_vat":150000}},"level":"easy","decision":"accept","flexActualPct":1.0},
+   {"ans":{"payday":15,"income":2500000,"sources":["Gia đình gửi"],"fixed":{"rent":1200000,"power":100000,"phone":50000},"cats":{"thiet_yeu":700000,"hoc_tap":100000,"giao_thong":150000,"giai_tri":50000,"mua_sam":50000,"an_vat":100000}},"level":"ambitious","decision":"accept","flexActualPct":1.0}]},
+ {"key":"P6","name":"Tuấn (gặp chuyện bất ngờ)","profile":"21 tuổi, thuê trọ, đi xe máy, gia đình gửi; tháng 2 xe hỏng phải sửa gấp","startBuffer":0,
+  "goals":[{"id":"g1","name":"Đổi xe máy","amount":8000000,"months":12}],
+  "months":[
+   {"ans":{"payday":1,"income":4000000,"sources":["Gia đình gửi"],"fixed":{"rent":1600000,"power":150000,"phone":80000},"cats":{"thiet_yeu":900000,"hoc_tap":100000,"giao_thong":300000,"giai_tri":200000,"mua_sam":150000,"an_vat":250000},"bufferExtra":50000},"level":"balanced","decision":"accept","flexActualPct":1.0},
+   {"ans":{"payday":1,"income":4000000,"sources":["Gia đình gửi"],"fixed":{"rent":1600000,"power":150000,"phone":80000},"cats":{"thiet_yeu":900000,"hoc_tap":100000,"giao_thong":300000,"giai_tri":200000,"mua_sam":150000,"an_vat":250000},"bufferExtra":50000},"level":"balanced","decision":"accept","flexActualPct":1.0,"withdraw":300000,"withdrawWhy":"Sửa xe hỏng giữa tháng"}]}
+]

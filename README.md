@@ -19,15 +19,16 @@ Click the steps on the left panel, or press the keys:
 | D | Next day: reminders on schedule |
 | N | Remind now, in the mode the user chose |
 | E | Online checkout with the browser extension |
-| H | Highlight every place Dossier sits in the app |
 | V | What the Dossier server sees (end-to-end encryption) |
 | R | Start over |
 
 ## What changed in v2
 
 - Built into the host bank app's home screen; each bank function shows where Dossier appears.
-- Smart setup: 15 questions the first time, set up again at the start of every month. Dossier does not read transaction history; the user enters a budget per category.
+- Smart setup: 14 questions the first time, set up again at the start of every month. Dossier does not read transaction history; the user enters a budget per category.
 - Moment check only when the payment is non-essential **and** above today's amount.
+- Before any money moves, Dossier shows which term deposit each goal goes into, the rate and the maturity date. A savings tracker shows how much is saved and when each goal is reached.
+- Reminders: pick several at once (off track, daily, weekly, goal milestones).
 - Several savings goals, plus a surprise fund that can be withdrawn instantly, even before the term ends.
 - End-to-end encryption: only the user and the bank can read spending data, not the Dossier vendor.
 
