@@ -6,7 +6,9 @@ Design Thinking project, Group 10, FTU2. Persona: Thùy An, 20.
 
 ## Run the demo
 
-Open `Dossier-demo-v2.html` in Chrome or Edge. It is a single file that works offline, with no install.
+Online: https://codeman28.github.io/dossier-protocol/
+
+Or download `Dossier-demo-v2.html` and open it in Chrome or Edge. It is a single file that works offline, with no install.
 
 Click the steps on the left panel, or press the keys:
 
