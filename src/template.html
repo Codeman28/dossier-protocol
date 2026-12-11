@@ -23,6 +23,12 @@ button{font-family:inherit}
 .steps-x b{display:flex;align-items:center;gap:8px;font:600 15px var(--font);color:#121212}
 .steps-x b kbd{margin-left:auto;font:700 11px var(--font);min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:6px;background:#121212;color:#B9ABF6}
 .steps-x p{font-size:12px;line-height:1.35;color:#2A2440;margin-top:2px}
+.brands{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.brand-opt{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 10px;border-radius:12px;border:1.5px solid rgba(18,18,18,.15);background:rgba(255,255,255,.35);cursor:pointer;font-family:inherit;color:#121212}
+.brand-opt i{width:11px;height:11px;transform:rotate(45deg);border-radius:2px;flex:none;background:linear-gradient(135deg,var(--bc2),var(--bc))}
+.brand-opt b{display:block;font-size:14px}.brand-opt small{font-size:11.5px;opacity:.7}
+.brand-opt.on{border-color:#121212;background:#121212;color:#fff}.brand-opt.on small{opacity:.75}
+.brand-note{display:block;margin-top:8px;font-size:11.5px;opacity:.75;line-height:1.4}
 .pc-st{margin-top:14px;padding-top:12px;border-top:1.5px solid rgba(18,18,18,.18)}
 .pc-st h2{font:600 16px var(--font);color:#121212;display:flex;justify-content:space-between;align-items:baseline}
 .pc-st h2 small{font:500 11.5px var(--font);color:#3B2F7A}
@@ -481,7 +487,7 @@ const SAGE = (() => {
 
 <script>
 /* ================= Host app (VCB Digibank screenshot) + protocol UI ================= */
-const BG = '__BG__';
+const BG = '__BG__', BG_EXIM = '__BG_EXIM__', BG_TP = '__BG_TP__';
 const $ = s => document.querySelector(s);
 const vnd = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('vi-VN') + ' đ';
 const api = (p, o) => fetch(p, o && { method: o.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) }).then(r => r.json());
@@ -615,6 +621,18 @@ const HS = [ // image pixels on the 924 x 2000 screenshot: x1, y1, x2, y2, actio
   [45, 1545, 305, 1712, 'data', 1], [318, 1545, 605, 1712, 'phonetop', 1], [610, 1545, 895, 1712, 'movie', 1],
   [55, 1820, 305, 1945, 'products', 1], [318, 1812, 442, 1942, 'qr', 1], [480, 1820, 690, 1945, 'settings', 1],
   [740, 1820, 885, 1945, 'bankonly'], [805, 120, 905, 220, 'bankonly'], [866, 1498, 924, 1582, 'bankonly']];
+// Home screenshot per host bank: image, cut points (top | middle | bottom bar) and tap areas, all in pixels of a 924-wide image.
+const SKINS = {
+  vcb: { badge: [823, 735], bg: () => BG, cut: [[0, 1215], [1215, 1800], [1800, 2000]], hs: () => HS, fill: '#0B1020' },
+  exim: { badge: [385, 1815], bg: () => BG_EXIM, cut: [[0, 880], [880, 1790], [1790, 1982]], fill: '#10283F', hs: () => [
+    [70, 630, 215, 840, 'accounts', 1], [255, 630, 440, 840, 'transfer', 1], [480, 630, 630, 840, 'qr', 1], [680, 630, 870, 850, 'bankonly'],
+    [80, 1540, 230, 1760, 'phonetop', 1], [380, 1540, 520, 1720, 'products', 1], [680, 1540, 820, 1720, 'bankonly'],
+    [270, 1810, 410, 1930, 'inbox', 1], [500, 1810, 630, 1930, 'history', 1], [740, 1810, 860, 1930, 'settings', 1]] },
+  tp: { badge: [900, 150], bg: () => BG_TP, cut: [[0, 625], [625, 1198]], fill: '#F4F4F7', hs: () => [
+    [855, 160, 924, 230, 'inbox', 1], [750, 160, 830, 230, 'bankonly'], [55, 525, 320, 590, 'transfer', 1], [345, 525, 600, 590, 'history', 1],
+    [20, 670, 180, 820, 'bankonly'], [250, 670, 420, 820, 'phonetop', 1], [490, 670, 690, 820, 'transfer', 1], [750, 670, 910, 820, 'history', 1],
+    [20, 890, 180, 1030, 'wallet', 1], [260, 890, 420, 1030, 'products', 1], [510, 890, 680, 1030, 'bankonly'], [740, 890, 924, 1030, 'accounts', 1]] },
+};
 function home() {
   STACK = []; document.querySelectorAll('.layer').forEach(e => e.remove());
   const unread = S.notes.filter(n => !n.read).length;
@@ -631,11 +649,11 @@ function home() {
       <div style="text-align:right"><small>Để dành tháng này</small><div style="font-weight:700">${vnd(p.surplus)}</div></div></div>`; }
   // The screenshot is cut into three slices: top (to the account card), middle (favourites), bottom bar (fixed).
   // Dossier's card sits between the first two, like a module the bank inserts into its own home screen.
-  const s = 366 / 924, CUT = [[0, 1215], [1215, 1800], [1800, 2000]];
-  const slice = ([y0, y1], cls = '') => `<div class="slice ${cls}" style="height:${(y1 - y0) * s}px;background-image:url(${BG});background-position:0 ${-y0 * s}px">
-    ${HS.filter(h => h[1] >= y0 && h[1] < y1).map(([x1, ya, x2, yb, a, dz]) => `<div class="hs ${dz ? 'dzh' : ''}" data-act="${a}" style="left:${x1 * s}px;top:${(ya - y0) * s}px;width:${(x2 - x1) * s}px;height:${(yb - ya) * s}px"></div>`).join('')}
-    ${cls === 'top' && unread ? `<div class="badge">${unread}</div>` : ''}</div>`;
-  $('#screen').innerHTML = `<div id="home"><div class="scroll">${slice(CUT[0], 'top')}<div class="dcard" data-act="dossier">${card}</div>${slice(CUT[1])}</div>${slice(CUT[2], 'nav')}</div>`;
+  const SK = SKINS[BRAND.skin] || SKINS.vcb, s = 366 / 924, CUT = SK.cut, IMG = SK.bg(), SHS = SK.hs();
+  const slice = ([y0, y1], cls = '') => `<div class="slice ${cls}" style="height:${(y1 - y0) * s}px;background-image:url(${IMG});background-position:0 ${-y0 * s}px">
+    ${SHS.filter(h => h[1] >= y0 && h[1] < y1).map(([x1, ya, x2, yb, a, dz]) => `<div class="hs ${dz ? 'dzh' : ''}" data-act="${a}" style="left:${x1 * s}px;top:${(ya - y0) * s}px;width:${(x2 - x1) * s}px;height:${(yb - ya) * s}px"></div>`).join('')}
+    ${unread && SK.badge[1] >= y0 && SK.badge[1] < y1 ? `<div class="badge" style="left:${SK.badge[0] * s}px;top:${(SK.badge[1] - y0) * s}px">${unread}</div>` : ''}</div>`;
+  $('#screen').innerHTML = `<div id="home" style="background:${SK.fill}"><div class="scroll">${slice(CUT[0], 'top')}<div class="dcard" data-act="dossier">${card}</div>${slice(CUT[1])}</div>${CUT[2] ? slice(CUT[2], 'nav') : ''}</div>`;
 }
 
 /* ---------- screen stack ---------- */
@@ -1178,6 +1196,32 @@ const ICONS = {
   t: '<svg viewBox="0 0 46 46"><rect x="2" y="2" width="19" height="19" rx="5" fill="#FFD84D"/><rect x="25" y="2" width="19" height="19" rx="9.5" fill="#F02AC8"/><rect x="2" y="25" width="19" height="19" rx="9.5" fill="#2BC66E"/><rect x="25" y="25" width="19" height="19" rx="5" fill="#4B4BF0"/></svg>',
   r: '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#121212"/><path d="M32 17a11 11 0 1 0 2 9" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round"/><path d="M27 15l6 2-1 6" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+/* ================= White-label: each bank ships the protocol under its own name and colours ================= */
+const BRANDS = {
+  dossier: { name: 'Dossier', bank: 'Bản gốc của protocol', app: 'VCB Digibank', short: 'VCB', skin: 'vcb', c: { dz: '#B9A6FF', dz2: '#7CE0B5', peach: '#FFB48A', lime: '#D4F25A' } },
+  vcsave: { name: 'VCSave', bank: 'Vietcombank pilot', app: 'VCB Digibank', short: 'VCB', skin: 'vcb', c: { dz: '#6EDCA5', dz2: '#00A651', peach: '#D4F25A', lime: '#D4F25A' } },
+  tpswift: { name: 'TPSwift', bank: 'TPBank', app: 'TPBank Mobile', short: 'TPBank', skin: 'tp', c: { dz: '#B994FF', dz2: '#6C2BD9', peach: '#FF9A3D', lime: '#FFA94D' } },
+  exco: { name: 'Exco', bank: 'Eximbank', app: 'Eximbank EDigi', short: 'Eximbank', skin: 'exim', c: { dz: '#7FB2FF', dz2: '#1F6FE0', peach: '#F6C453', lime: '#6BB0FF' } },
+};
+let BRAND_ID = 'dossier'; try { BRAND_ID = localStorage.getItem('dossier.v2.brand') || 'dossier'; } catch {} if (!BRANDS[BRAND_ID]) BRAND_ID = 'dossier';
+const BRAND = BRANDS[BRAND_ID];
+(() => { const r = document.documentElement.style; Object.entries(BRAND.c).forEach(([k, v]) => r.setProperty('--' + k, v)); })();
+// The product name follows the bank; where the text means the vendor (its server, its relay, what it can read), it stays Dossier.
+const VENDOR = /((?:[Mm]áy chủ|qua|về|của|bộ máy|nhà cung cấp|Tiện ích trình duyệt của) Dossier|Dossier (?:không đọc|chỉ chuyển|chỉ nhận|cam kết|không xem|không có khoá|thấy gì))/g;
+function brandText(x) {
+  if (BRAND_ID === 'dossier' || !/Dossier|VCB/.test(x)) return x;
+  const keep = []; x = x.replace(VENDOR, m => (keep.push(m), `\u0000${keep.length - 1}\u0000`));
+  x = x.replace(/Dossier/g, BRAND.name).replace(/VCB Digibank/g, BRAND.app).replace(/\bVCB\b/g, BRAND.short);
+  return x.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+}
+function brandNode(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (n.parentElement?.closest('#pc')) continue; const v = brandText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+}
+if (BRAND_ID !== 'dossier') new MutationObserver(ms => { for (const m of ms) for (const a of m.addedNodes) a.nodeType === 3 ? (a.parentElement?.closest('#pc') || (a.nodeValue = brandText(a.nodeValue))) : a.nodeType === 1 && brandNode(a); })
+  .observe(document.body, { childList: true, subtree: true });
+function setBrand(id) { try { localStorage.setItem('dossier.v2.brand', id); } catch {} location.reload(); }
+
 const KEYS = [['m', 'Sang tháng mới', 'Ngày 1, Dossier nhắc xem lại ngân sách và thói quen. Tiền vào do VCB cung cấp.'],
   ['p', 'Có tiền vào tài khoản', 'Dossier xem số dư ngay trên máy, đề xuất gửi tiết kiệm và gói tăng tốc mục tiêu.'],
   ['d', 'Qua ngày mới', 'Tua thêm một ngày để thấy các nhắc nhở theo lịch.'],
@@ -1190,9 +1234,11 @@ const ACT = { m: newMonth, p: payday, d: nextDay, n: () => nudge(false), e: chec
 function panel() {
   $('#pc').innerHTML = `<h1>8 bước demo Dossier</h1><p class="sub">Bấm một bước hoặc nhấn phím tắt.</p>
   <ul class="steps-x">${KEYS.map(([k, l, d], i) => `<li data-k="${k}">${ICONS[k]}<div><b>${i + 1}. ${l}<kbd>${k.toUpperCase()}</kbd></b><p>${d}</p></div></li>`).join('')}</ul>
+  <section class="pc-st"><h2>Ngân hàng<small>đổi tên và màu theo ngân hàng</small></h2><div class="brands">${Object.entries(BRANDS).map(([id, b]) => `<button class="brand-opt ${id === BRAND_ID ? 'on' : ''}" data-brand="${id}" style="--bc:${b.c.dz2};--bc2:${b.c.dz}"><i></i><div><b>${b.name}</b><small>${b.bank}</small></div></button>`).join('')}</div>
+  ${BRAND_ID === 'dossier' ? '' : `<small class="brand-note">Ảnh nền là app ${BRAND.bank} minh hoạ. Phần protocol đổi tên và màu theo ngân hàng; máy chủ, relay vẫn là của Dossier.</small>`}</section>
   <section class="pc-st"><h2>Trạng thái demo<small>chỉ người trình bày thấy</small></h2><div id="live"></div></section>
   <div class="pc-foot"><small>Demo chạy offline với dữ liệu giả lập. Ảnh nền chỉ minh hoạ vị trí, không phải app chính thức.</small></div>`;
-  $('#pc').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) ACT[li.dataset.k](); });
+  $('#pc').addEventListener('click', e => { const bo = e.target.closest('[data-brand]'); if (bo) return bo.dataset.brand !== BRAND_ID && setBrand(bo.dataset.brand); const li = e.target.closest('[data-k]'); if (li) ACT[li.dataset.k](); });
 }
 function live() {
   const on = S.onboarded, p = on ? P() : null, left = on ? today().left : null, n = untagged().length;
@@ -1213,7 +1259,7 @@ async function boot() {
   DK = await SSPCrypto.deviceKey();
   await Promise.all([api('/bank/devices', { method: 'POST', body: { deviceId: DK.id, publicKeyJwk: DK.pubJwk } }),
     api('/relay/v2/devices', { method: 'POST', body: { deviceId: DK.id, publicKeyJwk: DK.pubJwk } })]);
-  panel(); home(); live(); setInterval(live, 700);
+  panel(); home(); live(); setInterval(live, 700); if (BRAND_ID !== 'dossier') { brandNode(document.body); document.title = brandText(document.title); }
 }
 boot();
 </script>

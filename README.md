@@ -18,6 +18,7 @@ Click the steps on the left panel, or press the keys:
 | P | Money comes into the account: Dossier checks the balance on the device and suggests saving, with goal boosters |
 | D | Next day: reminders on schedule |
 | N | Remind now, in the mode the user chose |
+| Panel "Ngân hàng" | Switch white-label: Dossier, VCSave (Vietcombank), TPSwift (TPBank), Exco (Eximbank); name, colours and home background change |
 | T | Quick categorization: Domestic transfer with one-tap category buttons |
 | E | Online checkout with the browser extension |
 | V | What the Dossier server sees (end-to-end encryption) |
@@ -49,4 +50,4 @@ To rebuild after editing: `python src/build.py`
 
 ## Disclaimer
 
-Student project. Data is simulated. The bank app background only illustrates where the protocol would sit; this is not an official app of Vietcombank or any other bank, and it is not affiliated with them.
+Student project. Data is simulated. The bank app backgrounds (Vietcombank, Eximbank, TPBank) only illustrate where the protocol would sit; the product names VCSave, TPSwift and Exco are mock white-label names. This is not an official app of any bank and it is not affiliated with them.
