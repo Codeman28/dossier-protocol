@@ -138,6 +138,16 @@ button{font-family:inherit}
 .bchip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:14px;text-align:left}
 .bchip b{font:700 14px var(--font)}.bchip small{font-size:11.5px;color:var(--mute)}.bchip.on small{color:inherit}.bchip:disabled{opacity:.35;cursor:not-allowed}
 .card.boost{border:1px solid rgba(212,242,90,.28)}.card.boost .chips{display:flex;flex-direction:column;gap:8px;flex-wrap:nowrap}.card.boost .bchip{width:100%;box-sizing:border-box;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal;margin:0}.card.boost .bchip small{text-align:right}
+.qc{margin-top:14px;border-radius:18px;padding:14px;background:linear-gradient(180deg,rgba(185,166,255,.16),rgba(185,166,255,.05));border:1.5px solid var(--dz)}
+.qc.pulse{animation:qcp 1.2s ease 2}@keyframes qcp{50%{box-shadow:0 0 0 6px rgba(185,166,255,.35)}}
+.qc-h{display:flex;align-items:center;gap:8px;font-size:15px}.qc-tag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--dz);color:#121212;font-weight:700}
+.qc-sub{font-size:13px;color:var(--mute);margin:6px 0 10px;line-height:1.4}.qc-sub b{color:var(--ink)}
+.qc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.qc-b{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;font-family:var(--font)}
+.qc-b i{width:22px;height:22px;border-radius:7px;background:var(--c)}.qc-b b{font-size:12.5px;font-weight:700}.qc-b small{font-size:10.5px;color:var(--mute);min-height:13px}
+.qc-b.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 0 1.5px var(--c) inset}
+.sec2{font:700 15px var(--font);margin:16px 0 4px}.f.src{border:1px solid rgba(212,242,90,.35)}.acc-pill{background:var(--lime);color:#121212;padding:2px 8px;border-radius:8px}
+.flow-l{padding-left:18px;font-size:14px;line-height:1.5}.flow-l li{margin-top:6px}
 .prevq{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font:600 14px var(--font);padding:8px 14px;cursor:pointer}
 .prevq:hover{color:var(--ink)}
 .opt.chk{position:relative;padding-left:52px}.opt.chk .box{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--font);color:#121212}
@@ -297,6 +307,15 @@ const BANK = (() => {
     B.executed.push({ at: new Date().toISOString(), payload: p }); save(); return { ok: true };
   }
   async function readVault(env) { await ready(); return E2E.openAsBank(env, PRIV); }
+  // Progress request forwarded by the relay: the bank checks the device signature and answers sealed for a one-time key of that phone.
+  async function progress(req, signature) {
+    const dev = B.devices[req.deviceId]; if (!dev) E(404, 'thiết bị chưa đăng ký với ngân hàng');
+    if (!(await E2E.verify(dev.jwk, req, signature))) E(401, 'chữ ký không khớp khoá thiết bị');
+    if (Math.abs(Date.now() - req.ts) > 300000) E(400, 'yêu cầu hết hạn');
+    if (B.seen.includes(req.nonce)) E(409, 'yêu cầu đã được dùng'); B.seen.push(req.nonce); save();
+    const data = { at: new Date().toISOString(), accounts: B.accounts.filter(a => a.kind !== 'current').map(a => ({ ...a })), executed: B.executed.filter(x => x.payload.deviceId === req.deviceId && x.payload.action === 'sweep.accept').map(x => ({ at: x.at, amount: x.payload.amount })) };
+    return E2E.seal(data, req.replyKey);
+  }
   const routes = {
     'GET /bank/accounts': () => B.accounts.map(a => ({ ...a })),
     'GET /bank/products': () => PRODUCTS,
@@ -304,13 +323,13 @@ const BANK = (() => {
     'POST /bank/pay': b => { acc('current').balance -= b.amount; save(); return { ok: true }; },
     'POST /bank/devices': b => { B.devices[b.deviceId] = { jwk: b.publicKeyJwk }; save(); return { ok: true }; },   // through the authenticated bank app session
   };
-  return { ready, execute, readVault, routes, executed: () => B.executed };
+  return { ready, execute, readVault, progress, routes, executed: () => B.executed };
 })();
 
 /* ================= Dossier relay (run by the Dossier vendor; no keys) ================= */
 const RELAY = (() => {
   const KEY = 'dossier.v2.relay';
-  let R; try { R = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} R ||= { devices: {}, vault: {}, ledger: [] };
+  let R; try { R = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} R ||= { devices: {}, vault: {}, ledger: [] }; R.requests ||= [];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch {} };
   const E = (c, m) => { throw [c, m]; };
   const routes = {
@@ -325,6 +344,13 @@ const RELAY = (() => {
       const prev = R.ledger.filter(r => r.device === env.deviceId).at(-1)?.hash || 'GENESIS';
       const row = { seq: R.ledger.length + 1, device: env.deviceId, ts: env.ts, envelope: env, signature: b.signature, prev_hash: prev, hash: await E2E.sha256(prev + E2E.canon(env) + b.signature) };
       R.ledger.push(row); save(); return { ok: true, ledger: { seq: row.seq, hash: row.hash } };
+    },
+    'POST /relay/v2/progress': async b => {
+      const dev = R.devices[b.req?.deviceId]; if (!dev) E(404, 'unknown device');
+      if (!(await E2E.verify(dev.jwk, b.req, b.signature))) E(401, 'signature does not match the device key');
+      const box = await BANK.progress(b.req, b.signature);   // forward to the bank; the answer is sealed for the phone only
+      R.requests.push({ seq: R.requests.length + 1, device: b.req.deviceId, ts: b.req.ts, kind: 'progress', reply: box.body.ct.slice(0, 96) }); save();
+      return { box };
     },
     'GET /relay/v2/ledger': (b, q) => R.ledger.filter(r => r.device === q.get('deviceId')).map(r => ({ seq: r.seq, hash: r.hash, ts: r.ts })),
     'GET /relay/v2/ledger/verify': async (b, q) => {
@@ -454,10 +480,12 @@ const HABITS = [['late', 'Tối muộn, sau 22h'], ['weekend', 'Cuối tuần'],
 const EVENTS = ['Thi cử', 'Sinh nhật bạn bè', 'Du lịch, về quê', 'Lễ, sale lớn', 'Không có gì đặc biệt'];
 const SOURCES = ['Gia đình gửi', 'Làm thêm', 'Học bổng', 'Khác'];
 
-function seedTx(m) {   // what the bank shows in its own history; Dossier does not read or tag these by itself
+// categories the user picked in the bank's own "Phân loại giao dịch" field when paying
+const SEEDCAT = { 'Chủ nhà Minh': 'co_dinh', 'Bách Hóa Xanh': 'thiet_yeu', 'Viettel': 'co_dinh', 'Xanh SM': 'giao_thong', 'Phúc Long': 'an_vat', 'Photo FTU2': 'hoc_tap', 'EVN điện nước': 'co_dinh' };
+function seedTx(m) {   // what the bank shows in its own history
   return [[1, 4500000, 'Chuyển khoản gia đình'], [3, -1800000, 'Chủ nhà Minh'], [4, -165000, 'Bách Hóa Xanh'], [5, -90000, 'Viettel'],
     [6, -28000, 'Xanh SM'], [7, -45000, 'Phúc Long'], [8, -30000, 'Photo FTU2'], [8, -140000, 'EVN điện nước']]
-    .map(([d, amount, party], i) => ({ id: 's' + i, m, d, amount, party, cat: amount > 0 ? 'thu' : null }));
+    .map(([d, amount, party], i) => ({ id: 's' + i, m, d, amount, party, cat: amount > 0 ? 'thu' : SEEDCAT[party] || null }));
 }
 const DEF = () => ({
   onboarded: false, month: '2026-12', day: 9, setupMonth: null, protocolOn: true, incomeMonth: '2026-12', lastSaveNote: null,
@@ -523,6 +551,15 @@ async function signAndSend(action, extra = {}) {
   return api('/relay/v2/consent', { method: 'POST', body: { envelope, signature: await SSPCrypto.sign(DK, envelope) } });
 }
 // Vault backup: readable by the user (PIN) and the bank (bank key), not by the Dossier vendor.
+// Savings progress: asked through Dossier, answered by the bank, readable only on this phone.
+async function fetchProgress() {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const req = { deviceId: DK.id, ts: Date.now(), nonce: crypto.getRandomValues(new Uint32Array(2)).join('-'), replyKey: await crypto.subtle.exportKey('jwk', kp.publicKey) };
+  const r = await api('/relay/v2/progress', { method: 'POST', body: { req, signature: await SSPCrypto.sign(DK, req) } });
+  if (r.error) throw new Error(r.error);
+  const data = await E2E.openAsBank(r.box, kp.privateKey);   // same ECDH unwrap, with the phone's one-time key
+  ACC = [...ACC.filter(a => a.kind === 'current'), ...data.accounts]; return data;
+}
 async function syncVault() { if (!PIN) return; const envelope = await E2E.seal({ ans: S.ans, goals: S.goals, tx: S.tx }, BANKPUB, PIN); await api('/relay/v2/vault', { method: 'PUT', body: { deviceId: DK.id, envelope } }); }
 
 /* ---------- notifications ---------- */
@@ -588,6 +625,18 @@ function open(fn) { STACK.push(fn); fn(); }
 function rerender() { layer.same = true; (STACK.at(-1) || home)(); }
 function back() { STACK.pop(); const f = STACK.at(-1); f ? f() : home(); }
 const dzTag = (extra = '') => `<div class="brand"><span class="gem"></span>Dossier <em>từ VCB Digibank${extra ? ': ' + extra : ''}</em></div>`;
+// Quick categorization: one tap while paying. Dossier highlights the bank's "Phân loại giao dịch" field because the user has budgets.
+const QC = [['an_vat', 'Ăn uống'], ['thiet_yeu', 'Thiết yếu'], ['giai_tri', 'Giải trí'], ['mua_sam', 'Mua sắm'], ['hoc_tap', 'Học tập'], ['giao_thong', 'Đi lại'], ['co_dinh', 'Hoá đơn'], ['khong', 'Khác']];
+const QCOLOR = { an_vat: '#FFD86B', thiet_yeu: '#7CE0B5', giai_tri: '#FFB48A', mua_sam: '#FF9DB5', hoc_tap: '#5BC0EB', giao_thong: '#9FD8CB', co_dinh: '#8B7CFF', khong: '#9AA3B8' };
+function quickCat(sel, amount, act = 'pcat') {
+  const on = S.onboarded && !needsSetup(), p = on ? P() : null, sp = on ? spentBy() : {};
+  const left = id => p && p.budgets[id] != null ? p.budgets[id] - (sp[id] || 0) : null;
+  const pick = sel && QC.find(q => q[0] === sel), l = sel ? left(sel) : null;
+  return `<div class="qc"><div class="qc-h"><span class="gem"></span><b>Phân loại giao dịch</b><span class="qc-tag">Dossier</span></div>
+  <div class="qc-sub">${sel ? (l == null ? `${pick[1]}: không tính vào ngân sách.` : `${pick[1]} còn ${vnd(l)} → sau khoản này <b class="${l - amount < 0 ? 'warn' : ''}">${vnd(l - amount)}</b>`) : 'Chạm một lần để chọn. Dossier trừ đúng vào ngân sách bạn đã đặt.'}</div>
+  <div class="qc-grid">${QC.map(([id, name]) => { const lf = left(id), over = lf != null && lf - amount < 0;
+    return `<button class="qc-b ${sel === id ? 'on' : ''}" data-act="${act}" data-v="${id}" style="--c:${QCOLOR[id]}"><i></i><b>${name}</b><small class="${over ? 'warn' : ''}">${lf == null ? (id === 'khong' ? 'không tính' : '') : 'còn ' + vnd(lf)}</small></button>`; }).join('')}</div></div>`;
+}
 const catChips = (sel, act = 'pcat') => `<div class="chips scroll">${CATS.map(c => `<button class="chip ${sel === c.id ? 'on' : ''}" data-act="${act}" data-v="${c.id}">${c.name}</button>`).join('')}</div>`;
 
 /* ---------- bank function screens, each with its Dossier hook ---------- */
@@ -597,11 +646,14 @@ function qrScreen() {
   layer(`<div class="cam"><span>Đưa mã QR vào khung</span></div><div class="sec">Mã QR mẫu cho buổi demo</div>
   <div class="list">${MERCHANTS.map((m, i) => `<div class="it" data-act="qrpay" data-v="${i}"><i>▦</i><div><b>${m.to}</b><small>${CAT(m.cat).name}, ${m.hour}:10</small></div><span class="r">${vnd(m.amount)}</span></div>`).join('')}</div>`, { title: 'Quét mã QR' });
 }
+let TR = { cat: null, amount: 150000 };
 function transferScreen() {
-  layer(`<div class="f"><label>Tài khoản nguồn</label><div class="v">0071000123, ${vnd(acc('current').balance)}</div></div>
-  <div class="f"><label>Ngân hàng nhận</label><div class="v">Vietcombank</div></div><div class="f"><label>Số tài khoản nhận</label><div class="v">1023 456 789, NGUYEN THU HA</div></div>
-  <div class="f"><label>Số tiền</label><div class="v">150.000 đ</div></div><div class="f"><label>Nội dung</label><div class="v">Tien an toi thu 7</div></div>
-  ${S.onboarded ? `<div class="dz">${dzTag()}<div class="line">Đi chơi nhóm? Tính phần của bạn trước khi chuyển.</div><button class="dbtn" data-act="split">Chia trước khi đi</button></div>` : ''}
+  layer(`<div class="f src"><div class="kv"><span>Tài khoản nguồn</span><b class="acc-pill">0071000123</b></div><div class="kv"><span>Số dư</span><b>${vnd(acc('current').balance)}</b></div></div>
+  <div class="sec2">Thông tin người nhận</div>
+  <div class="f"><label>Ngân hàng nhận</label><div class="v">Vietcombank</div></div><div class="f"><label>Tài khoản/thẻ nhận</label><div class="v">1023 456 789, NGUYEN THU HA</div></div>
+  <div class="sec2">Thông tin giao dịch</div>
+  <div class="f"><label>Số tiền</label><div class="v">${vnd(TR.amount)}</div></div><div class="f"><label>Nội dung</label><div class="v">THUY AN chuyen tien an toi thu 7</div></div>
+  ${S.onboarded && S.protocolOn ? quickCat(TR.cat, TR.amount, 'trcat') : `<div class="f"><label>Phân loại giao dịch</label><div class="v muted">Chọn giao dịch theo mục đích ⌄</div></div>`}
   <button class="bbtn" data-act="tr2">Tiếp tục</button>`, { title: 'Chuyển tiền trong nước' });
 }
 function shopScreen() {
@@ -640,7 +692,7 @@ function payConfirm() {
     else if (r.level === 1) msg = `<div class="line">Hôm nay còn <b>${vnd(t.left)}</b> → sau khoản này <b>${vnd(t.left - c.amount)}</b>. Trong mức, cứ thanh toán.</div>`;
     else msg = `<div class="q">${r.level === 3 ? 'Bạn có thật sự cần không?' : 'Khoản này vượt mức hôm nay.'}</div>${(r.reasons || []).map(x => `<div class="reason">${x}</div>`).join('')}
       <div class="cmp"><div>Hôm nay còn<b>${vnd(t.left)}</b></div><div>Sau khoản này<b class="warn">${vnd(t.left - c.amount)}</b></div><div>${CAT(c.cat).name}<b class="${cl - c.amount < 0 ? 'warn' : ''}">${vnd(cl - c.amount)}</b></div></div>`;
-    block = `<div class="dz">${dzTag(c.catAsk || 'bạn chọn hạng mục')}${catChips(c.cat)}${msg}${stale}</div>`;
+    block = `${quickCat(c.cat, c.amount)}${c.cat ? `<div class="dz">${dzTag()}${msg}${stale}</div>` : ''}`;
   }
   layer(`<div class="center muted" style="margin-top:6px">Số tiền</div><div class="center" style="font:700 34px var(--font)">${vnd(c.amount)}</div>
   <div class="f"><div class="kv"><span>Từ tài khoản</span><b>0071000123</b></div><div class="kv"><span>Đến</span><b>${esc(c.to)}</b></div><div class="kv"><span>Nội dung</span><b>${esc(c.note)}</b></div><div class="kv"><span>Phí</span><b>Miễn phí</b></div></div>
@@ -659,16 +711,15 @@ async function payDone() {
 payDone.screen = () => { const c = PAY, t = today();
   layer(`<div class="ok">✓</div><div class="center" style="font:700 20px var(--font)">Giao dịch thành công</div><div class="center muted" style="margin-top:4px">${vnd(c.amount)} đến ${esc(c.to)}</div>
   ${S.onboarded && S.protocolOn && c.cat && !CAT(c.cat).skip ? `<div class="dz">${dzTag()}<div class="line">${CAT(c.cat).name} ${mShort(S.month)} còn <b>${vnd(catLeft(c.cat))}</b>. Hôm nay còn được tiêu <b class="${t.left < 0 ? 'warn' : ''}">${vnd(t.left)}</b>.</div></div>` : ''}
-  ${S.onboarded && !c.cat ? `<div class="dz">${dzTag()}<div class="line">Khoản này chưa có hạng mục. Gắn sau trong Lịch sử giao dịch.</div></div>` : ''}
+  ${S.onboarded && !c.cat ? `<div class="dz">${dzTag()}<div class="line">Khoản này chưa được phân loại. Chạm vào nó trong Lịch sử giao dịch để chọn.</div></div>` : ''}
   <button class="bbtn" data-act="close">Về trang chủ</button>`, { title: 'Kết quả' }); };
 
 function historyScreen() {
   const rows = monthTx().slice().reverse();
   const n = untagged().length;
-  layer(`${S.onboarded ? `<div class="dz">${dzTag()}<div class="line">Dossier không tự đọc lịch sử của bạn. ${n ? `Có <b>${n} giao dịch</b> chưa có hạng mục: chạm để gắn, ngân sách sẽ đúng hơn.` : 'Mọi giao dịch tháng này đã có hạng mục.'}</div>
-    <button class="dbtn" data-act="manual">+ Nhập khoản chi tiền mặt</button></div>` : ''}
+  layer(`${S.onboarded && n ? `<div class="dz">${dzTag()}<div class="line">${n} giao dịch chưa được phân loại. Chạm vào một dòng để chọn.</div></div>` : ''}
   <div class="sec">${mLabel(S.month)}</div><div class="list">${rows.map(t => `<div class="it" ${S.onboarded && t.amount < 0 ? `data-act="tagopen" data-v="${t.id}"` : ''}><i>${t.amount > 0 ? '↓' : '↑'}</i>
-    <div><b>${esc(t.party)}</b><small>Ngày ${t.d}/${+t.m.slice(5)}${S.onboarded && t.amount < 0 ? `, ${t.cat ? (CAT(t.cat) || {}).name : '<span style="color:var(--dz)">Chưa gắn hạng mục ›</span>'}` : ''}</small>
+    <div><b>${esc(t.party)}</b><small>Ngày ${t.d}/${+t.m.slice(5)}${S.onboarded && t.amount < 0 ? `, ${t.cat ? (CAT(t.cat) || {}).name : '<span style="color:var(--dz)">Chưa phân loại ›</span>'}` : ''}</small>
     ${TAGGING === t.id ? catChips(t.cat, 'tag') : ''}</div><span class="r" style="color:${t.amount > 0 ? 'var(--lime)' : 'var(--ink)'}">${t.amount > 0 ? '+' : ''}${vnd(t.amount)}</span></div>`).join('')}</div>`, { title: 'Lịch sử giao dịch' });
 }
 function accountsScreen() {
@@ -707,10 +758,10 @@ function hub() {
   ${canSave() ? `<button class="bbtn" data-act="offer">Có thể gửi ${vnd(savable(room()))} vào tiết kiệm</button>` : ''}
   <div class="center" style="margin-top:8px"><div class="muted">Hôm nay còn được tiêu</div><div style="font:700 38px var(--font);letter-spacing:-.02em" class="${t.left < 0 ? 'warn' : ''}">${vnd(t.left)}</div>
   <div class="muted">Mức mỗi ngày ${vnd(t.base)}, ngày ${S.day}/${daysIn(S.month)} của ${mShort(S.month)}</div></div>
-  <div class="card"><h5>Ngân sách bạn tự đặt cho ${mShort(S.month)}</h5>${cats}${untagged().length ? `<div class="muted" style="margin-top:8px">${untagged().length} giao dịch chưa gắn hạng mục, chưa tính vào đây. <a href="#" data-act="history" style="color:var(--dz)">Gắn ngay</a></div>` : ''}</div>
+  <div class="card"><h5>Ngân sách bạn tự đặt cho ${mShort(S.month)}</h5>${cats}${untagged().length ? `<div class="muted" style="margin-top:8px">${untagged().length} giao dịch chưa phân loại, chưa tính vào đây. <a href="#" data-act="history" style="color:var(--dz)">Phân loại</a></div>` : ''}</div>
   <div class="card" data-act="savings" style="cursor:pointer"><h5>Mục tiêu tiết kiệm<span class="r" style="color:var(--dz)">Xem tiến độ ›</span></h5>${goalsSaved().map(g => { const pc = Math.min(100, Math.round(100 * g.saved / g.amount)), rm = reachMonth(p.goals.find(x => x.id === g.id) || {}); return `<div class="catrow"><div class="top"><span>${esc(g.name)}</span><span>${vnd(g.saved)} / ${vnd(g.amount)}</span></div><div class="bar"><div style="width:${pc}%"></div></div><div class="muted" style="font-size:12px;margin-top:3px">${g.saved >= g.amount ? 'Đã đủ' : rm ? 'Dự kiến đủ ' + mLabel(rm) : 'Chưa tính được ngày đủ'}</div></div>`; }).join('')}
    <div class="catrow"><div class="top"><span>Quỹ bất ngờ <span class="muted">(rút ngay)</span></span><span>${vnd(buffer())}</span></div></div></div>
-  <div class="grid2"><button class="tile" data-act="manual">Nhập khoản chi<small>Tiền mặt, ngân hàng khác</small></button><button class="tile" data-act="waited">Đợi xem lại<small>${S.waited.length} món, đã giữ ${vnd(S.kept)}</small></button>
+  <div class="grid2"><button class="tile" data-act="waited">Đợi xem lại<small>${S.waited.length} món, đã giữ ${vnd(S.kept)}</small></button>
   <button class="tile" data-act="savings">Tiến độ tiết kiệm<small>Đã để dành ${vnd(sum(goalsSaved().map(g => g.saved)) + buffer())}</small></button><button class="tile" data-act="split">Chia trước khi đi<small>Biết phần mình trước</small></button><button class="tile" data-act="surprise">Quỹ bất ngờ<small>Rút ngay khi cần</small></button>
   <button class="tile" data-act="setupm">Thiết lập tháng<small>${S.setupMonth === S.month ? 'Đã xong ' + mShort(S.month) : 'Chưa xong'}</small></button><button class="tile" data-act="nudgeset">Nhắc nhở<small>${nudgeText()}</small></button></div>
   <button class="opt" data-act="privacy"><b>Quyền riêng tư và bật/tắt</b><span class="r">›</span><br><span class="muted">Ở lại trên máy, ngân hàng thấy gì</span></button>`, { title: mLabel(S.month), dossier: true });
@@ -829,7 +880,8 @@ function offer() {
   <div class="card"><div class="kv"><span>Tổng gửi</span><b>${vnd(total)}</b></div>${boostTot ? `<div class="kv"><span>Trong đó tăng tốc</span><b>${vnd(boostTot)}</b></div>` : ''}<div class="kv"><span>Còn trong tài khoản sau khi gửi</span><b>${vnd(r.bal - total)}</b></div></div>
   ${total > 0 ? `<button class="dbtn solid" data-act="accept">Đồng ý gửi ${vnd(total)}</button>` : '<div class="muted center" style="margin-top:10px">Chọn một gói tăng tốc để gửi.</div>'}<button class="dbtn" data-act="notnow">Để sau</button>`, { title: 'Gửi tiết kiệm', dossier: true });
 }
-function savings() {
+async function savings() {
+  let src = 'Lấy từ VCB qua Dossier, mã hoá đầu cuối cho riêng máy này'; try { await fetchProgress(); } catch (e) { src = 'Chưa lấy được số mới từ VCB: ' + e.message; }
   const p = S.onboarded ? P() : null, gs = goalsSaved(), tot = sum(gs.map(g => g.saved)) + buffer();
   const row = g => { const pg = p && p.goals.find(x => x.id === g.id) || { monthly: 0, monthsToGoal: -1 }, rm = reachMonth(pg), dl = deadline(g), pc = Math.min(100, Math.round(100 * g.saved / g.amount));
     const sav = ACC.find(a => a.goal === g.id), late = rm && rm > dl ? (+rm.slice(0, 4) - +dl.slice(0, 4)) * 12 + (+rm.slice(5) - +dl.slice(5)) : 0;
@@ -841,7 +893,7 @@ function savings() {
     <div class="kv"><span>Dự kiến đủ</span><b class="${rm && !late ? 'ok-t' : 'warn'}">${g.saved >= g.amount ? 'Đã đủ' : rm ? mLabel(rm) : 'Chưa tính được'}</b></div>
     <div class="kv"><span>Hạn bạn đặt</span><b>${mLabel(dl)}${g.saved >= g.amount ? '' : late ? `, <span class="warn">chậm ${late} tháng</span>` : rm ? ', kịp hạn' : ''}</b></div></div>`; };
   layer(`<div class="center" style="margin-top:6px"><div class="muted">Tổng đã để dành</div><div style="font:700 36px var(--font);letter-spacing:-.02em">${vnd(tot)}</div>
-  <div class="muted">${S.deposits.length} lần gửi, lần gần nhất ${S.deposits.length ? `ngày ${S.deposits.at(-1).day}/${+S.deposits.at(-1).month.slice(5)}` : 'chưa có'}</div></div>
+  <div class="muted" style="font-size:12px">${src}. Dossier chỉ chuyển gói đã mã hoá, không xem được.</div><div class="muted">${S.deposits.length} lần gửi, lần gần nhất ${S.deposits.length ? `ngày ${S.deposits.at(-1).day}/${+S.deposits.at(-1).month.slice(5)}` : 'chưa có'}</div></div>
   ${gs.map(row).join('')}
   <div class="card"><h5>Quỹ bất ngờ<span class="r">${vnd(buffer())}</span></h5><div class="kv"><span>Gửi vào</span><b>Kỳ hạn 1 tháng, rút ngay</b></div>${p ? `<div class="kv"><span>Mỗi tháng gửi</span><b>${vnd(p.toBuffer)}</b></div>` : ''}<button class="dbtn" data-act="surprise">Rút tiền</button></div>
   <div class="sec">Các lần gửi</div><div class="list">${S.deposits.slice().reverse().map(d => `<div class="it"><div><b>Ngày ${d.day}/${+d.month.slice(5)}/${d.month.slice(0, 4)}</b><small>${d.goals.map(l => `${esc(l.name)} ${vnd(l.amount)}${l.due ? ', đáo hạn ' + l.due : ''}`).join('; ')}${d.buffer ? `; Quỹ bất ngờ ${vnd(d.buffer)}` : ''}</small></div><span class="r">${vnd(d.total)}</span></div>`).join('') || '<div class="muted" style="margin-top:8px">Chưa gửi lần nào. Dossier hỏi bạn vào ngày tiền về.</div>'}</div>`, { title: 'Tiến độ tiết kiệm', dossier: true });
@@ -874,16 +926,16 @@ function surprise() {
   <button class="dbtn solid" data-act="withdraw">Rút ngay về tài khoản</button>
   <div class="card"><div class="kv"><span>Cần giấy tờ, xác nhận?</span><b>Không</b></div><div class="kv"><span>Thời gian</span><b>Ngay lập tức</b></div><div class="kv"><span>Lãi phần rút trước hạn</span><b>Không kỳ hạn 0,2%</b></div></div>`, { title: 'Quỹ bất ngờ', dossier: true });
 }
-function manual() {
-  layer(`<div class="h1">Nhập khoản chi</div><p class="lead">Cho tiền mặt hoặc khoản trả từ nơi khác. Dossier chỉ biết những gì bạn nhập.</p>
-  <div class="lbl"><span>Số tiền</span></div><input class="inp" inputmode="numeric" id="mAmt" value="${manual.amt ?? 30000}"><div class="lbl"><span>Ghi chú</span></div><input class="inp" id="mNote" value="${esc(manual.note ?? 'Bánh tráng trộn')}">
-  <div class="lbl"><span>Hạng mục</span></div>${catChips(manual.cat || 'an_vat', 'mcat')}<button class="dbtn solid" data-act="msave">Lưu</button>`, { title: 'Nhập khoản chi', dossier: true });
-}
 function nudgeSet() { layer(QS.nudge.render() + '<button class="dbtn solid" data-act="back">Xong</button>', { title: 'Nhắc nhở', dossier: true }); }
 async function privacy() {
   const v = await api('/relay/v2/vault?deviceId=' + DK.id), led = await api('/relay/v2/ledger?deviceId=' + DK.id), fp = await SSPCrypto.fingerprint(DK.pubJwk), bfp = await E2E.fingerprint(BANKPUB);
   layer(`<div class="plain"><b>Mã hoá đầu cuối.</b> Dữ liệu chi tiêu được khoá ngay trên điện thoại. Chỉ bạn và VCB mở được, nhà cung cấp Dossier thì không.</div>
-  <div class="card"><h5>Ai tính đề xuất gửi tiền?</h5><p style="font-size:14.5px;line-height:1.5">Bộ máy của Dossier chạy ngay trên điện thoại, bên trong app VCB, và được VCB uỷ quyền. Nó đọc số dư từ app ngân hàng, tính phần có thể gửi ngay trên máy, không gửi số dư hay kế hoạch của bạn về Dossier.</p></div>
+  <div class="card"><h5>Thông tin của bạn đi thế nào?</h5><ol class="flow-l">
+    <li><b>Bạn nhập</b> số tiền, ngân sách, mục tiêu. Mã hoá ngay trên máy khi bạn nhập.</li>
+    <li><b>Phân tích ngay trên máy</b> bằng bộ máy Dossier cài sẵn trong app VCB, được VCB uỷ quyền. Số dư đọc từ app ngân hàng, không rời máy.</li>
+    <li><b>Khi bạn bấm gửi tiết kiệm</b>, lệnh (gửi bao nhiêu, gói nào, bạn chọn gì) được mã hoá và ký trên máy. Dossier chuyển gói đó về VCB.</li>
+    <li><b>Khi bạn xem tiến độ</b>, Dossier gửi yêu cầu tới VCB. VCB trả số liệu đã mã hoá cho riêng máy bạn, máy bạn mở ra để xem.</li>
+    <li><b>Dossier chỉ chuyển gói mã hoá.</b> Không có khoá, cam kết không xem. Chỉ bạn, bộ máy trên máy bạn và VCB đọc được.</li></ol></div>
   <div class="card"><h5>Bạn</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng mã PIN: số tiền bạn khai, ngân sách, thói quen, mục tiêu, giao dịch đã gắn hạng mục.</p></div>
   <div class="card"><h5>VCB</h5><p style="font-size:14.5px;line-height:1.5">Mở bằng khoá riêng của ngân hàng: kế hoạch của bạn và các lệnh chuyển tiền bạn đã đồng ý.</p></div>
   <div class="card"><h5>Nhà cung cấp Dossier</h5><p style="font-size:14.5px;line-height:1.5">Chỉ chuyển tiếp gói lệnh đã mã hoá đầu cuối từ máy bạn tới VCB. Không có khoá, không đọc được số dư, số tiền gửi, hạng mục hay mục tiêu của bạn.</p></div>
@@ -945,6 +997,12 @@ function nudge(quiet) {
   if (m.includes('daily')) return notify(`Hôm nay còn ${vnd(t.left)}`, `Mức mỗi ngày ${vnd(t.base)}.${goalTxt}`, 'hub', 'Mở Dossier');
   toast(m.length ? `Ngày ${S.day}: bạn đang ổn, Dossier chưa cần nhắc (${nudgeText()}).` : `Bạn chỉ bật nhắc đầu tháng và khi có tiền dư để gửi.`);
 }
+function quickDemo() {
+  document.querySelectorAll('.over').forEach(e => e.remove());
+  if (!S.onboarded) return toast('Thiết lập Dossier trước: chạm thẻ Dossier trên trang chủ');
+  TR = { cat: null, amount: 150000 }; STACK = []; open(transferScreen);
+  setTimeout(() => { const q = document.querySelector('.layer .qc'); if (!q) return; const b = document.querySelector('.layer .body'); b.scrollTop = q.offsetTop - 140; q.classList.add('pulse'); }, 350);
+}
 async function serverView() {
   document.querySelectorAll('.over').forEach(e => e.remove());
   const dump = await api('/relay/v2/dump'), mine = dump.ledger.filter(r => r.device === DK.id), vault = dump.vault[DK.id];
@@ -958,6 +1016,7 @@ async function serverView() {
   <div class="flow"><span>Điện thoại khoá dữ liệu</span>→<span class="lock">Máy chủ Dossier chỉ lưu và chuyển tiếp</span>→<span>VCB mở bằng khoá riêng</span></div>
   <div class="sv"><div class="col"><h3>Máy chủ Dossier (nhà cung cấp)</h3><div class="who">Toàn bộ những gì cơ sở dữ liệu của nhà cung cấp đang giữ về thiết bị này. Không có khoá nào để mở.</div>
     <div class="rec"><b>Kho kế hoạch</b>${vault ? `<div class="mono">${cut(vault.body.ct)}</div><div class="muted" style="margin-top:4px">Khoá bọc cho VCB và cho PIN của bạn, cũng đã mã hoá.</div>` : '<span class="muted">Chưa có (thiết lập xong sẽ có)</span>'}</div>
+    ${(dump.requests || []).filter(q => q.device === DK.id).map(q => `<div class="rec"><b>Yêu cầu xem tiến độ #${q.seq}</b><div class="muted">VCB trả lời, đã mã hoá cho riêng điện thoại</div><div class="mono">${esc(q.reply.slice(0, 64))}…</div></div>`).join('')}
     ${mine.map(r => `<div class="rec"><b>Lệnh #${r.seq}</b><div class="muted">Thiết bị ${esc(r.device)}, lúc ${new Date(r.ts).toLocaleTimeString('vi-VN')}</div><div class="mono">${cut(r.envelope.box.body.ct)}</div></div>`).join('') || '<div class="rec muted">Chưa có lệnh chuyển tiền nào.</div>'}
   </div><div class="col bank"><h3>Ngân hàng VCB</h3><div class="who">Giải mã bằng khoá riêng của ngân hàng (trong HSM). Chỉ VCB và chính người dùng đọc được phần này.</div>
     <div class="rec"><b>Kho kế hoạch, đã giải mã</b>${plain ? `<div class="kv"><span>Tiền về mỗi tháng</span><b>${vnd(plain.ans.income)}</b></div>${Object.entries(plain.ans.cats).map(([k, v]) => `<div class="kv"><span>${CAT(k).name}</span><b>${vnd(v)}</b></div>`).join('')}<div class="kv"><span>Mục tiêu</span><b>${plain.goals.map(g => esc(g.name)).join(', ')}</b></div><div class="kv"><span>Giao dịch đã gắn hạng mục</span><b>${plain.tx.filter(t => t.cat && t.cat !== 'thu').length}</b></div>` : '<span class="muted">Chưa có</span>'}</div>
@@ -1004,7 +1063,8 @@ document.addEventListener('click', async e => {
     movie: () => open(movieScreen), data: () => open(() => topupScreen('data')), phonetop: () => open(() => topupScreen('phone')),
     history: () => { TAGGING = null; open(historyScreen); }, accounts: () => open(accountsScreen), products: () => open(productsScreen), settings: () => open(settingsScreen),
     qrpay: () => startPay({ ...MERCHANTS[+v] }),
-    tr2: () => startPay({ to: 'NGUYEN THU HA', amount: 150000, cat: null, hour: 19, note: 'Tien an toi thu 7', catAsk: 'khoản chuyển này để làm gì?' }),
+    trcat: () => { TR.cat = TR.cat === v ? null : v; rerender(); },
+    tr2: () => startPay({ to: 'NGUYEN THU HA', amount: TR.amount, cat: TR.cat, hour: 19, note: 'Tien an toi thu 7', catAsk: 'khoản chuyển này để làm gì?' }),
     shopbuy: () => { const [n, am, c] = shopScreen.items[+v]; startPay({ to: 'Digishop: ' + n, amount: am, cat: c, hour: 14, note: n }); },
     wal2: () => startPay({ to: 'Ví MoMo', amount: 500000, cat: 'mua_sam', hour: 20, note: 'Nap vi MoMo', catAsk: 'tiền nạp ví sẽ dùng cho gì?' }),
     mov2: () => startPay({ to: 'CGV Vincom Thủ Đức', amount: 220000, cat: 'giai_tri', hour: 17, note: '2 ve 21:00' }),
@@ -1014,8 +1074,6 @@ document.addEventListener('click', async e => {
       setTimeout(() => notify(`1 giờ rồi: còn muốn ${PAY.to}?`, `${vnd(PAY.amount)}, ${CAT(PAY.cat).name}. Vẫn muốn thì mua, không thì bỏ qua và giữ tiền.`, 'waited', 'Xem lại'), 7000); },
     tagopen: () => { TAGGING = TAGGING === v ? null : v; rerender(); },
     tag: () => { const t = S.tx.find(x => x.id === TAGGING); if (t) t.cat = v; TAGGING = null; save(); syncVault(); rerender(); },
-    manual: () => { manual.cat = 'an_vat'; open(manual); }, mcat: () => { manual.amt = $('#mAmt').value; manual.note = $('#mNote').value; manual.cat = v; rerender(); },
-    msave: () => { const am = +$('#mAmt').value.replace(/\D/g, ''); if (!am) return toast('Nhập số tiền'); S.tx.push({ id: 'm' + Date.now(), m: S.month, d: S.day, amount: -am, party: $('#mNote').value || 'Tiền mặt', cat: manual.cat || 'an_vat', live: 1 }); save(); syncVault(); back(); toast(`Đã lưu ${vnd(am)} vào ${CAT(manual.cat || 'an_vat').name}.`); },
     setupf: () => { S.mode = 'first'; S.step = 0; open(setup); }, setupm: () => { S.mode = 'month'; S.step = 0; STACK = []; open(setup); },
     set: () => { setPath(b.dataset.k, isNaN(+v) ? v : +v); save(); rerender(); },
     tog: () => { const arr = b.dataset.k.split('.').reduce((o, k) => o[k], S), i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v); save(); rerender(); },
@@ -1073,18 +1131,20 @@ const ICONS = {
   n: '<svg viewBox="0 0 46 46"><path d="M23 2a21 21 0 1 1 0 42H2V23A21 21 0 0 1 23 2z" fill="#fff"/></svg>',
   e: '<svg viewBox="0 0 46 46"><rect width="46" height="46" fill="#121212"/><path d="M15 6v34M31 6v34" stroke="#FF6B35" stroke-width="4" stroke-linecap="round"/><ellipse cx="15" cy="17" rx="5.5" ry="7" fill="#FF6B35"/><ellipse cx="31" cy="29" rx="5.5" ry="7" fill="#FF6B35"/></svg>',
   v: '<svg viewBox="0 0 46 46"><rect width="46" height="46" rx="23" fill="#F02AC8"/><rect x="13" y="21" width="20" height="16" rx="3" fill="#121212"/><path d="M17 21v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#121212" stroke-width="4"/></svg>',
+  t: '<svg viewBox="0 0 46 46"><rect x="2" y="2" width="19" height="19" rx="5" fill="#FFD84D"/><rect x="25" y="2" width="19" height="19" rx="9.5" fill="#F02AC8"/><rect x="2" y="25" width="19" height="19" rx="9.5" fill="#2BC66E"/><rect x="25" y="25" width="19" height="19" rx="5" fill="#4B4BF0"/></svg>',
   r: '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#121212"/><path d="M32 17a11 11 0 1 0 2 9" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round"/><path d="M27 15l6 2-1 6" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const KEYS = [['m', 'Sang tháng mới', 'Ngày 1, Dossier nhắc thiết lập lại tiền nhận được, ngân sách và thói quen.'],
   ['p', 'Có tiền vào tài khoản', 'Dossier xem số dư ngay trên máy, đề xuất gửi tiết kiệm và gói tăng tốc mục tiêu.'],
   ['d', 'Qua ngày mới', 'Tua thêm một ngày để thấy các nhắc nhở theo lịch.'],
   ['n', 'Nhắc nhở ngay', 'Gửi nhắc nhở theo chế độ người dùng đã chọn.'],
+  ['t', 'Phân loại giao dịch nhanh', 'Chuyển tiền trong nước: chạm một nút để phân loại ngay lúc chi.'],
   ['e', 'Mua online', 'Thanh toán trên web, tiện ích Dossier hiện ở góc trang.'],
   ['v', 'Máy chủ Dossier thấy gì', 'So sánh: máy chủ chỉ giữ dữ liệu mã hoá, ngân hàng mới mở được.'],
   ['r', 'Làm lại từ đầu', 'Xoá dữ liệu demo, quay về lúc chưa thiết lập.']];
-const ACT = { m: newMonth, p: payday, d: nextDay, n: () => nudge(false), e: checkout, v: serverView, r: () => DOSSIER_OFFLINE.reset() };
+const ACT = { m: newMonth, p: payday, d: nextDay, n: () => nudge(false), e: checkout, t: quickDemo, v: serverView, r: () => DOSSIER_OFFLINE.reset() };
 function panel() {
-  $('#pc').innerHTML = `<h1>7 bước demo Dossier</h1><p class="sub">Bấm một bước hoặc nhấn phím tắt.</p>
+  $('#pc').innerHTML = `<h1>8 bước demo Dossier</h1><p class="sub">Bấm một bước hoặc nhấn phím tắt.</p>
   <ul class="steps-x">${KEYS.map(([k, l, d], i) => `<li data-k="${k}">${ICONS[k]}<div><b>${i + 1}. ${l}<kbd>${k.toUpperCase()}</kbd></b><p>${d}</p></div></li>`).join('')}</ul>
   <section class="pc-st"><h2>Trạng thái demo<small>chỉ người trình bày thấy</small></h2><div id="live"></div></section>
   <div class="pc-foot"><small>Demo chạy offline với dữ liệu giả lập. Ảnh nền chỉ minh hoạ vị trí, không phải app chính thức.</small></div>`;
@@ -1097,7 +1157,7 @@ function live() {
   $('#live').innerHTML = `<div class="st-date">Ngày ${S.day} ${mLabel(S.month)}</div>
     <div class="st-pills"><span class="st-pill ${setupPill[0]}">${setupPill[1]}</span><span class="st-pill ${S.protocolOn ? 'st-ok' : ''}">Dossier ${S.protocolOn ? 'đang bật' : 'tạm dừng'}</span></div>
     <div class="st-grid">${tile('Còn tiêu hôm nay', on ? vnd(left) : 'Chưa có', !on ? 'dim' : left < 0 ? 'neg' : '')}${tile('Để dành mỗi tháng', on ? vnd(p.surplus) : 'Chưa có', on ? '' : 'dim')}
-      ${tile('Quỹ bất ngờ', vnd(buffer()))}${tile('Chưa gắn hạng mục', n ? `${n} giao dịch` : 'Không còn', n ? 'neg' : '')}</div>
+      ${tile('Quỹ bất ngờ', vnd(buffer()))}${tile('Đã gửi tiết kiệm', vnd(sum(S.deposits.map(d => d.total))))}</div>
     <div class="st-line">Nhắc nhở: <b>${nudgeText()}</b></div>`;
 }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (ACT[k] && k.length === 1) ACT[k](); });

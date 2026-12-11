@@ -101,3 +101,14 @@ Dossier no longer asks for a payday. Instead, each time money comes into the acc
 Boosters work like a "speed-up" offer in a game: for each goal Dossier shows the smallest extra deposit that brings it 1 or 2 months forward, or completes it now (for example "+170,000 đ: 1 month sooner, reached 5/2027"). The user can pick one per goal or skip. A booster goes into the same term deposit as the goal, or into flexible savings if it is below that product's minimum.
 
 **Where it runs:** the engine runs on the device inside the bank app, authorised by the bank. The balance and the plan never leave the phone in readable form. When the user agrees, the order (plan part, boosters, goals) is sealed end-to-end for the bank and signed on the device. The Dossier relay only forwards the sealed order and cannot read it.
+
+## 7. Quick categorization and the information flow
+
+Manual expense entry is removed. On the bank's Domestic transfer screen, the "Phân loại giao dịch" field becomes a highlighted grid of one-tap buttons (Ăn uống, Thiết yếu, Giải trí, Mua sắm, Học tập, Đi lại, Hoá đơn, Khác). Each button shows what is left in that budget, and the selected one shows the balance after this payment. Categorizing is part of paying, with no extra step.
+
+Information flow:
+1. The user enters income, budgets and goals; data is encrypted on the device as it is entered.
+2. The Dossier engine, shipped inside the bank app and authorized by the bank, analyses it on the device.
+3. When the user confirms a saving order, the order (amount, product, choices) is encrypted and signed on the device; the Dossier relay forwards it to the bank.
+4. When the user opens savings progress, Dossier forwards a signed request to the bank; the bank replies sealed to a one-time key of that phone (`POST /relay/v2/progress`).
+5. The relay only forwards encrypted packages. It holds no keys and commits not to read them.

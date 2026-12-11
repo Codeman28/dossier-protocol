@@ -18,6 +18,7 @@ Click the steps on the left panel, or press the keys:
 | P | Money comes into the account: Dossier checks the balance on the device and suggests saving, with goal boosters |
 | D | Next day: reminders on schedule |
 | N | Remind now, in the mode the user chose |
+| T | Quick categorization: Domestic transfer with one-tap category buttons |
 | E | Online checkout with the browser extension |
 | V | What the Dossier server sees (end-to-end encryption) |
 | R | Start over |

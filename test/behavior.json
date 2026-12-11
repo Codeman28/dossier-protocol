@@ -1,0 +1,8 @@
+{
+ "P1": {"over": 0.30, "why": "Tự nhận hay chi bốc đồng sau 22h", "windfall": [0, 500000], "windfallWhy": ["", "Làm thêm cuối tuần"], "shock": [0, 0], "shockWhy": ["", ""]},
+ "P2": {"over": 0.10, "why": "Tự trang trải, chi khá chặt", "windfall": [0, 300000], "windfallWhy": ["", "Tiền tip ca tối"], "shock": [0, 0], "shockWhy": ["", ""]},
+ "P3": {"over": 0.50, "why": "Hay mua theo livestream và mùa sale", "windfall": [0, 1000000], "windfallWhy": ["", "Học bổng khuyến khích"], "shock": [0, 0], "shockWhy": ["", ""]},
+ "P4": {"over": 0.15, "why": "Ở với gia đình, ít áp lực tiền", "windfall": [0, 800000], "windfallWhy": ["", "Bán đồ cũ"], "shock": [0, 0], "shockWhy": ["", ""]},
+ "P5": {"over": 0.10, "why": "Thu nhập thấp, ít dư để chi lố", "windfall": [0, 0], "windfallWhy": ["", ""], "shock": [0, 0], "shockWhy": ["", ""]},
+ "P6": {"over": 0.20, "why": "Chi tiêu trung bình", "windfall": [600000, 0], "windfallWhy": ["Làm thêm", ""], "shock": [0, 300000], "shockWhy": ["", "Sửa xe hỏng"]}
+}
