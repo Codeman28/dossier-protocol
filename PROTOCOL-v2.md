@@ -26,10 +26,10 @@ Demo: `Dossier-demo-v2.html` (one self-contained file, works offline). Source: `
 
 | Requirement | v2 behaviour |
 |---|---|
-| More questions in Smart Analysis | 5 → 15 the first time (payday, income and sources, fixed costs, 6 categories, events this month, habits, goals, reminders, PIN); 13 every month |
+| More questions in Smart Analysis | 5 → 13 the first time (income and sources, fixed costs, 6 categories, events this month, habits, goals, reminders, PIN); 12 every month. The payday question was dropped after feedback: students rarely know the exact day. |
 | Set up again every month | Day 1 of each month: notification, card shows "Cần làm", reminder every day until done. Until then the previous month's budget is used and labelled as such |
 | No automatic analysis | Dossier no longer reads transaction history. The user enters a budget per category. Payments are tagged by the user (one tap) at checkout; untagged ones are listed in Lịch sử giao dịch; cash is entered by hand |
-| Regular reminders | Start of month, payday, daily reminder while setup is missing, 3 days before month end, mid-month summary, category at 80 % / 100 %, untagged payments, waited item after 1 h, plus the user's chosen mode (only when off track by default / daily / weekly) and time |
+| Regular reminders | Start of month, money arriving with room to save, daily reminder while setup is missing, 3 days before month end, mid-month summary, category at 80 % / 100 %, untagged payments, waited item after 1 h, plus the user's chosen mode (only when off track by default / daily / weekly) and time |
 | Moment check | Shown only when the payment is **non-essential AND above today's amount**. Otherwise one information line. No more A/B |
 | Several saving goals | User adds any number of goals (name, amount, months). The surplus is shared by need per month; each goal gets its own product and account |
 | Surprise fund | After the analysis: "Dossier suggests X (30 % of the surplus, until one month of essentials) + you add Y → save X+Y per month?" Yes/No. 1-month term, **early withdrawal at any time, money arrives instantly**, no partner hospital check |
@@ -69,7 +69,7 @@ Three parties: the **user's phone** (Dossier SDK inside the bank app), the **Dos
 | `bank` | DEK wrapped with KEK = HKDF-SHA-256(ECDH-P256(ephemeral key, bank public key)) | the bank only (private key in its HSM) |
 | `user` | DEK wrapped with PBKDF2-SHA-256(PIN, 210,000 rounds) | the user only (vault backup) |
 
-**Money decisions** (save on payday, decline, withdraw from the surprise fund, turn on or off):
+**Money decisions** (save the plan amount or a booster, decline, withdraw from the surprise fund, turn on or off):
 1. The phone puts the action, amount, goals, a nonce and the time inside the envelope, sealed for the bank only.
 2. The phone signs the whole envelope with the device key (ECDSA P-256, Secure Enclave or Android Keystore).
 3. The relay checks the signature and the time, writes the envelope into a hash-chained ledger and forwards it. It sees only the device id, the time and ciphertext.
@@ -84,3 +84,20 @@ Three parties: the **user's phone** (Dossier SDK inside the bank app), the **Dos
 **In the demo:** step 8, "Máy chủ Dossier thấy gì" (key V), shows side by side everything in the vendor's database (ciphertext only) and what the bank decrypts. Tests run in the browser: the vendor database contains no amount, category, goal name or action; a tampered envelope is rejected; the vault opens with the right PIN and not with a wrong one.
 
 **Limits to state honestly:** the bank sees the user's plan (as required). The SDK code itself comes from the vendor, so the bank should review and sign each SDK release, or build it from audited source. Otherwise a malicious update could leak data before encryption.
+
+## 6. Saving offers from the account balance (replaces the payday question)
+
+Dossier no longer asks for a payday. Instead, each time money comes into the account (and every few days), the Dossier engine inside the bank app works out how much can be saved:
+
+| Step | Rule |
+|---|---|
+| Balance | read from the bank app on the phone |
+| Keep for this month | this month's planned spending (the user's own budgets) minus what has already gone out this month |
+| Cushion | 100,000 đ kept aside |
+| Can save | balance − keep − cushion, rounded down to 10,000 đ |
+| Plan part | this month's planned saving, if not sent yet |
+| Booster part | anything left over (shown when it is at least 50,000 đ) |
+
+Boosters work like a "speed-up" offer in a game: for each goal Dossier shows the smallest extra deposit that brings it 1 or 2 months forward, or completes it now (for example "+170,000 đ: 1 month sooner, reached 5/2027"). The user can pick one per goal or skip. A booster goes into the same term deposit as the goal, or into flexible savings if it is below that product's minimum.
+
+**Where it runs:** the engine runs on the device inside the bank app, authorised by the bank. The balance and the plan never leave the phone in readable form. When the user agrees, the order (plan part, boosters, goals) is sealed end-to-end for the bank and signed on the device. The Dossier relay only forwards the sealed order and cannot read it.

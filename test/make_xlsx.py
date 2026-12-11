@@ -44,7 +44,7 @@ PARAM = {}
 params = [
     ('m1', 'Tháng 1 mô phỏng', d('2026-12'), MON, 'Tháng bắt đầu dùng Dossier. Thiết lập lần đầu (14 câu hỏi).'),
     ('m2', 'Tháng 2 mô phỏng', d('2027-01'), MON, 'Thiết lập lại đầu tháng (13 câu, điền sẵn theo tháng trước).'),
-    ('end', 'Ngày chốt kết quả', d('2027-02'), MON, 'Kết quả "sau 2 tháng" chốt vào ngày tiền về của tháng 3 (02/2027), trước lần gửi thứ ba.'),
+    ('end', 'Ngày chốt kết quả', d('2027-02'), MON, 'Kết quả "sau 2 tháng" chốt vào ngày tiền vào tài khoản của tháng 3 (02/2027), trước lần gửi thứ ba.'),
     ('round', 'Làm tròn phần dư xuống', 10000, VND, 'Engine làm tròn phần dư và từng khoản phân bổ xuống bội số 10.000 đ.'),
     ('bufpct', 'Tỷ lệ phần dư đề xuất cho Quỹ bất ngờ', 0.3, PCT, 'Đề xuất tối đa 30% phần dư mỗi tháng, cho đến khi quỹ đủ 1 tháng chi thiết yếu (cố định + thiết yếu + học tập + giao thông).'),
     ('easy', 'Hệ số ngân sách linh hoạt: Nhẹ nhàng', 1.0, '0.00', 'Giữ nguyên ngân sách giải trí, mua sắm, ăn vặt người dùng khai.'),
@@ -65,12 +65,13 @@ PRODRANGE = lambda col: f"'Giả định'!${col}${P0}:${col}${P1}"
 ga.cell(r, 1, 'Giả định về hành vi và cách tính').font = f_b; r += 1
 rules = [
     'Dossier không đọc lịch sử giao dịch. Mọi ngân sách là số người dùng tự khai ở bước thiết lập (sheet Input).',
-    'Vào ngày tiền về, Dossier đề xuất gửi đúng phần dư = tiền về − cố định − ngân sách các hạng mục − khoản sự kiện. Tiền chỉ chuyển khi người dùng bấm Đồng ý; chọn Để sau thì không gửi gì trong tháng đó.',
+    'Khi tiền vào tài khoản, ứng dụng trên máy thấy số dư đủ và Dossier đề xuất gửi đúng phần dư = tiền về − cố định − ngân sách các hạng mục − khoản sự kiện. Tiền chỉ chuyển khi người dùng bấm Đồng ý; chọn Để sau thì không gửi gì trong tháng đó.',
     'Phần gửi chia làm hai: Quỹ bất ngờ (kỳ hạn 1 tháng, rút ngay được) và các mục tiêu. Phần cho mục tiêu chia theo số tiền còn thiếu mỗi tháng của từng mục tiêu (còn thiếu ÷ số tháng).',
     'Mỗi mục tiêu được gửi vào sản phẩm giúp đạt mục tiêu sớm nhất, với điều kiện khoản gửi mỗi tháng ≥ mức gửi tối thiểu. Mỗi lần gửi mở một sổ mới (gửi bậc thang).',
     'Lãi tính đơn. Sổ giữ đủ kỳ hạn hưởng lãi kỳ hạn; rút trước hạn chỉ hưởng lãi không kỳ hạn 0,2%/năm. Lãi tiền gửi của cá nhân không chịu thuế TNCN. Không có phí.',
     'Chi tiêu thiết yếu, học tập, giao thông, cố định đúng bằng ngân sách. Chi linh hoạt thực tế = ngân sách linh hoạt × hệ số thực tế (cột trong sheet Input). Tiêu lố hay tiêu ít không làm đổi số tiền đã gửi, chỉ đổi số dư còn lại trong tài khoản thanh toán.',
     'Tiền còn dư cuối tháng trong tài khoản thanh toán không được tự gửi đi; nó ở lại tài khoản của người dùng.',
+    'Mô phỏng chỉ tính phần để dành theo kế hoạch mỗi tháng. Gói tăng tốc mục tiêu (gửi thêm khi tài khoản có tiền dư) không được dùng, nên kết quả là mức tối thiểu.',
     '"Dự kiến đủ" giả định từ tháng 3 trở đi người dùng giữ nguyên kế hoạch của tháng 2 và đồng ý gửi mỗi tháng. "Hạn" = tháng 1 + số tháng người dùng đặt − 1.',
     'Số dư mục tiêu trong kết quả là tiền gốc đã gửi. Lãi ghi riêng: lãi nếu giữ đến đáo hạn, và lãi nếu rút hết vào ngày chốt.',
 ]
@@ -99,8 +100,8 @@ nd.freeze_panes = 'C5'
 ip = wb.create_sheet('Input')
 title(ip, 'Input: số người dùng tự khai mỗi tháng', 'Mỗi dòng là một lần thiết lập tháng. Đây là toàn bộ dữ liệu Dossier biết.')
 cats = R['cats']
-cols = ['Mã', 'Tháng', 'Ngày tiền về', 'Tiền về', 'Tiền nhà', 'Điện, nước', 'Điện thoại, internet'] + [c['name'] + (' (linh hoạt)' if c['flex'] else '') for c in cats] + \
-       ['Sự kiện trong tháng', 'Chi thêm cho sự kiện', 'Mức kế hoạch', 'Có Quỹ bất ngờ?', 'Thêm vào quỹ mỗi tháng', 'Quyết định ngày tiền về', 'Lý do (nếu Để sau)', 'Chi linh hoạt thực tế so với ngân sách', 'Rút Quỹ bất ngờ trong tháng', 'Lý do rút']
+cols = ['Mã', 'Tháng', 'Ngày tiền vào tài khoản (giả định, Dossier không hỏi)', 'Tiền về', 'Tiền nhà', 'Điện, nước', 'Điện thoại, internet'] + [c['name'] + (' (linh hoạt)' if c['flex'] else '') for c in cats] + \
+       ['Sự kiện trong tháng', 'Chi thêm cho sự kiện', 'Mức kế hoạch', 'Có Quỹ bất ngờ?', 'Thêm vào quỹ mỗi tháng', 'Quyết định khi Dossier đề xuất gửi', 'Lý do (nếu Để sau)', 'Chi linh hoạt thực tế so với ngân sách', 'Rút Quỹ bất ngờ trong tháng', 'Lý do rút']
 head(ip, 4, cols, [6, 10, 12, 14, 13, 12, 13] + [14] * len(cats) + [18, 14, 13, 11, 14, 14, 22, 16, 14, 22])
 r = 5; IN = {}
 for p in R['personas']:
@@ -120,7 +121,7 @@ def icol(name): return L(ci[name])
 tt = wb.create_sheet('Tính toán tháng')
 title(tt, 'Tính toán mỗi tháng (công thức theo đúng quy tắc của engine)', 'Cột tím: phân bổ cho mục tiêu và sản phẩm, do engine Dossier chạy trong demo. Các cột còn lại là công thức.')
 tcols = ['Mã', 'Tháng', 'Tiền về', 'Cố định', 'Ngân sách thiết yếu (thiết yếu + học tập + giao thông)', 'Ngân sách linh hoạt sau hệ số', 'Sự kiện', 'Tổng chi theo kế hoạch',
-         'Phần dư trước làm tròn', 'Phần dư đề xuất gửi', 'Quỹ bất ngờ trước ngày tiền về', '1 tháng chi thiết yếu', 'Đề xuất cho quỹ', 'Gửi vào Quỹ bất ngờ', 'Gửi cho mục tiêu',
+         'Phần dư trước làm tròn', 'Phần dư đề xuất gửi', 'Quỹ bất ngờ trước lần gửi', '1 tháng chi thiết yếu', 'Đề xuất cho quỹ', 'Gửi vào Quỹ bất ngờ', 'Gửi cho mục tiêu',
          'Thực gửi (nếu Đồng ý)', 'Rút quỹ trong tháng', 'Quỹ bất ngờ cuối tháng', 'Mức tiêu linh hoạt mỗi ngày', 'Chi linh hoạt thực tế', 'Tiêu lố (+) / tiết kiệm thêm (−) so với ngân sách',
          'Chênh lệch TK thanh toán cuối tháng (âm = thiếu tiền, phải rút quỹ hoặc cắt chi)', 'Kiểm tra: phần dư khớp engine']
 head(tt, 4, tcols, [6, 10, 14, 13, 18, 16, 12, 15, 15, 15, 15, 14, 14, 14, 14, 15, 13, 15, 14, 15, 18, 18, 14])
@@ -143,7 +144,7 @@ for p in R['personas']:
         put(tt, r, 13, f"=MIN(MAX(0,L{r}-K{r}),FLOOR(J{r}*{PARAM['bufpct']},{PARAM['round']}))", fmt=VND)
         put(tt, r, 14, f"=IF({I(icol('Có Quỹ bất ngờ?'))}=\"Có\",MIN(J{r},M{r}+{I(icol('Thêm vào quỹ mỗi tháng'))}),0)", fmt=VND)
         put(tt, r, 15, f"=J{r}-N{r}", fmt=VND)
-        acc = f"AND({I(icol('Quyết định ngày tiền về'))}=\"Đồng ý\",J{r}>0)"
+        acc = f"AND({I(icol('Quyết định khi Dossier đề xuất gửi'))}=\"Đồng ý\",J{r}>0)"
         put(tt, r, 16, f"=IF({acc},J{r},0)", fmt=VND)
         put(tt, r, 17, f"={I(icol('Rút Quỹ bất ngờ trong tháng'))}", f_link, VND)
         put(tt, r, 18, f"=K{r}+IF({acc},N{r},0)-MIN(Q{r},K{r}+IF({acc},N{r},0))", fmt=VND)
@@ -190,7 +191,7 @@ DR = lambda col: f"'Các lần gửi'!${col}${D0}:${col}${D1}"
 
 # ================= 6. Kết quả sau 2 tháng =================
 kq = wb.create_sheet('Kết quả sau 2 tháng')
-title(kq, 'Kết quả sau 2 tháng: từng mục tiêu và Quỹ bất ngờ', 'Chốt vào ngày tiền về của tháng 02/2027.')
+title(kq, 'Kết quả sau 2 tháng: từng mục tiêu và Quỹ bất ngờ', 'Chốt vào ngày tiền vào tài khoản của tháng 02/2027.')
 head(kq, 4, ['Mã', 'Người dùng', 'Mục tiêu', 'Số tiền mục tiêu', 'Đã gửi (gốc)', 'Tiến độ', 'Còn thiếu', 'Gửi mỗi tháng từ tháng 3', 'Sản phẩm từ tháng 3', 'Dự kiến đủ', 'Hạn đạt', 'Kịp hạn?', 'Lãi nếu giữ đến đáo hạn', 'Lãi nếu rút vào ngày chốt'],
      [6, 30, 22, 15, 15, 10, 15, 15, 20, 12, 12, 16, 15, 15])
 r = 5; KQ = {}
@@ -260,7 +261,7 @@ th.cell(r, 1, 'Phát hiện chính').font = f_b; r += 1
 for t in ['Dossier không bao giờ gửi khi người dùng chưa đồng ý (P3) hoặc khi ngân sách khai vượt tiền về (P2 tháng 12, P5 tháng 12).',
           'Quỹ bất ngờ rút được ngay giữa tháng mà không đụng tới tiền mục tiêu (P6).',
           'Mục tiêu đặt quá gấp so với phần dư là lý do chính khiến chậm hạn (P3, P4, P5, P6). Gợi ý cho bản sau: khi thiết lập, Dossier báo ngay "với phần dư này cần N tháng" để người dùng chỉnh thời hạn.',
-          'Tiêu lố khoản linh hoạt (P1 tháng 12, P3 tháng 12) không làm giảm số đã gửi vì Dossier gửi ngay ngày tiền về; phần lố làm tài khoản thanh toán thiếu tiền cuối tháng (cột Chênh lệch âm), người dùng phải rút Quỹ bất ngờ hoặc cắt chi.',
+          'Tiêu lố khoản linh hoạt (P1 tháng 12, P3 tháng 12) không làm giảm số đã gửi vì Dossier đề xuất gửi ngay khi tiền vào tài khoản; phần lố làm tài khoản thanh toán thiếu tiền cuối tháng (cột Chênh lệch âm), người dùng phải rút Quỹ bất ngờ hoặc cắt chi.',
           'P2 và P5 tháng 12 khai ngân sách lớn hơn tiền về: Dossier không gửi gì nhưng tháng đó vẫn thiếu tiền. Gợi ý cho bản sau: chặn bước Tiếp ở màn phân tích cho đến khi ngân sách không vượt tiền về.']:
     c = th.cell(r, 1, '• ' + t); c.font = f_n; c.alignment = Alignment(wrap_text=True, vertical='top'); th.merge_cells(start_row=r, start_column=1, end_row=r, end_column=15); th.row_dimensions[r].height = 30; r += 1
 th.freeze_panes = 'C5'
