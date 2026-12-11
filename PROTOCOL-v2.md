@@ -112,3 +112,10 @@ Information flow:
 3. When the user confirms a saving order, the order (amount, product, choices) is encrypted and signed on the device; the Dossier relay forwards it to the bank.
 4. When the user opens savings progress, Dossier forwards a signed request to the bank; the bank replies sealed to a one-time key of that phone (`POST /relay/v2/progress`).
 5. The relay only forwards encrypted packages. It holds no keys and commits not to read them.
+
+## 8. Living first, then saving
+
+- Day-to-day spending (meals, snacks and drinks, transport, entertainment) shares one daily amount: what is left in each of those categories, spread evenly over the days left in the month, today included. Days with less spending roll the difference into the following days. Shopping and study are monthly pockets and do not reduce the daily amount; a shopping payment is checked against what is left in shopping.
+- Meals are never planned below 40,000 đ a day (two simple student meals). If the user's food budget is lower, Dossier raises it and takes the difference out of savings, so goals take longer.
+- The default plan level is "Nhẹ nhàng": budgets stay as the user set them. "Cân bằng" and "Quyết tâm" cut only entertainment, shopping and snacks by 10% or 20%, never meals or transport.
+- The home and hub screens show today's amount with a per-category breakdown ("Hôm nay tiêu thế nào cho hợp lý").

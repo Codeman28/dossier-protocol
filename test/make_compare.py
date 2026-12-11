@@ -45,7 +45,7 @@ head(ga, 6, ['Tham số', 'Giá trị', 'Nguồn và lý do'], [58, 12, 110]); P
 for i, (k, name, v, note) in enumerate(PARAMS):
     r = 7 + i; put(ga, r, 1, name, wrap=True); c = put(ga, r, 2, v, f_in, '0%'); c.fill = fill_key; put(ga, r, 3, note, wrap=True); ga.row_dimensions[r].height = 58; P[k] = f"'Giả định'!$B${r}"
 r = 12; ga.cell(r, 1, 'Cách mô phỏng').font = f_b; r += 1
-for t in ['Cùng thu nhập, khoản cố định, chi thiết yếu, sự kiện, tiền thưởng và chi bất ngờ ở cả A và B. Chỉ khác cách xử lý tiền dư và mức chi linh hoạt.',
+for t in ['Cùng thu nhập, khoản cố định, tiền ăn (theo kế hoạch Dossier: người thuê trọ ít nhất 40.000 đ/ngày, vì ăn là chi thật dù có Dossier hay không), học tập, đi lại, sự kiện, tiền thưởng và chi bất ngờ ở cả A và B. Chỉ khác cách xử lý tiền dư và mức chi linh hoạt.',
           'Chi linh hoạt khi không có Dossier = ngân sách linh hoạt người dùng tự khai × (1 + mức hay chi lố của người đó, sheet Input).',
           'Chi linh hoạt khi có Dossier = chi khi không có Dossier − r × (chi khi không có Dossier − ngân sách linh hoạt của kế hoạch Dossier). r là tham số chính ở trên.',
           'B: khi tiền vào tài khoản, Dossier đề xuất gửi đúng phần để dành của kế hoạch (engine trong demo). Người dùng đồng ý hoặc để sau như ở test trước. Tiền thưởng giữa tháng được gợi ý gói tăng tốc.',
@@ -65,7 +65,7 @@ IN = {}; r = 5; ROWS = []
 for p in R['personas']:
     b = B[p['key']]
     for k, m in enumerate(p['months']):
-        a = m['ans']; fixed = sum(a['fixed'].values()); ess = a['cats']['thiet_yeu'] + a['cats']['hoc_tap'] + a['cats']['giao_thong'] + a.get('eventAmt', 0)
+        a = m['ans']; fixed = sum(a['fixed'].values()); ess = m['budgets']['thiet_yeu'] + a['cats']['hoc_tap'] + a['cats']['giao_thong'] + a.get('eventAmt', 0)
         flexU = a['cats']['giai_tri'] + a['cats']['mua_sam'] + a['cats']['an_vat']
         v = [p['key'], p['name'], d(m['month']), a['income'], b['windfall'][k], b['windfallWhy'][k] or '-', b['shock'][k], b['shockWhy'][k] or '-', fixed, ess, flexU, m['flexBudget'], b['over'], b['why'], m['surplus'], m['toBuffer'], 'Đồng ý' if m['decision'] == 'accept' else 'Để sau']
         fonts = [f_n, f_n, f_n] + [f_in] * 9 + [f_in, f_in, f_eng, f_eng, f_in]; fonts[11] = f_eng

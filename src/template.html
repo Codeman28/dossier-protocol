@@ -403,7 +403,7 @@ const SSPCrypto = (() => {
 /* ================= SAGE v2: plan from what the user declares (no history analysis) ================= */
 const CATS = [
   { id: 'co_dinh', name: 'Cố định & hóa đơn', flex: false, color: '#8B7CFF' },
-  { id: 'thiet_yeu', name: 'Thiết yếu', hint: 'Ăn uống, đi chợ, đồ dùng hằng ngày', flex: false, sug: [700000, 900000, 1200000], color: '#7CE0B5' },
+  { id: 'thiet_yeu', name: 'Ăn uống & đi chợ', hint: 'Cơm, bữa chính, đi chợ, đồ dùng hằng ngày', flex: false, sug: [1200000, 1500000, 1800000], color: '#7CE0B5' },
   { id: 'hoc_tap', name: 'Học tập', hint: 'Sách, photo, khoá học, đồ dùng học tập', flex: false, sug: [50000, 100000, 300000], color: '#5BC0EB' },
   { id: 'giao_thong', name: 'Giao thông', hint: 'Xăng, xe ôm công nghệ, xe buýt', flex: false, sug: [100000, 200000, 400000], color: '#9FD8CB' },
   { id: 'giai_tri', name: 'Giải trí', hint: 'Phim, đi chơi, game, concert', flex: true, sug: [150000, 300000, 500000], color: '#FFB48A' },
@@ -414,6 +414,9 @@ const CATS = [
 ];
 const CAT = id => CATS.find(c => c.id === id);
 const FLEX = CATS.filter(c => c.flex).map(c => c.id);
+// Day-to-day spending shares one daily amount; shopping, study and events are monthly pockets.
+const DAILY = ['thiet_yeu', 'an_vat', 'giao_thong', 'giai_tri'];
+const MIN_FOOD_DAY = 40000;   // food floor per day: two simple student meals in HCMC (about 20.000 đ each)
 const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
 const r10k = n => Math.floor(n / 10000) * 10000;
 
@@ -440,6 +443,10 @@ const SAGE = (() => {
     const sc = { easy: 1, balanced: 0.9, ambitious: 0.8 }[level] ?? 0.9;
     const budgets = { co_dinh: sum(Object.values(ans.fixed)) };
     for (const c of CATS) if (ans.cats[c.id] != null) budgets[c.id] = c.flex ? r10k(ans.cats[c.id] * sc) : +ans.cats[c.id];
+    const daily = () => sum(DAILY.map(k => budgets[k] || 0)), typed = sum(DAILY.map(k => +ans.cats[k] || 0));
+    // living first: when renting, meals are never planned below the floor (living with family: meals are mostly at home); the top-up comes out of savings, so goals take longer
+    const livingTopUp = (+ans.fixed.rent || 0) > 0 ? Math.max(0, MIN_FOOD_DAY * 30 - (budgets.thiet_yeu || 0)) : 0;
+    budgets.thiet_yeu = (budgets.thiet_yeu || 0) + livingTopUp;
     if (ans.eventAmt > 0) budgets.su_kien = +ans.eventAmt;
     const spend = sum(Object.values(budgets)), surplusRaw = ans.income - spend, surplus = Math.max(0, r10k(surplusRaw));
     const flexBudget = sum(FLEX.map(k => budgets[k]));
@@ -450,7 +457,7 @@ const SAGE = (() => {
     const toGoals = surplus - toBuffer;
     const needs = goals.map(g => Math.max(0, g.amount - (g.saved || 0)) / Math.max(1, g.months)), tn = sum(needs) || 1;
     const alloc = goals.map((g, i) => r10k(toGoals * needs[i] / tn)); if (goals.length) alloc[0] += toGoals - sum(alloc);
-    return { budgets, spend, surplusRaw, surplus, flexBudget, essMonth, suggest, toBuffer, toGoals,
+    return { budgets, spend, surplusRaw, surplus, flexBudget, essMonth, livingTopUp, typedDaily: typed, dailyBudget: daily(), suggest, toBuffer, toGoals,
       goals: goals.map((g, i) => ({ ...g, monthly: alloc[i], ...product(alloc[i], g, prods) })) };
   }
   // v2 moment rule: a check appears only when the payment is non-essential AND above today's amount.
@@ -493,8 +500,8 @@ function seedTx(m) {   // what the bank shows in its own history
 const DEF = () => ({
   onboarded: false, month: '2026-12', day: 9, setupMonth: null, protocolOn: true, incomeMonth: '2026-12', lastSaveNote: null,
   ans: { income: 4500000, sources: ['Gia đình gửi'], fixed: { rent: 1800000, power: 140000, phone: 90000 },
-    cats: { thiet_yeu: 900000, hoc_tap: 100000, giao_thong: 200000, giai_tri: 300000, mua_sam: 300000, an_vat: 400000 },
-    events: [], eventAmt: 0, habits: ['late'], nudge: { modes: ['offtrack'], time: '20:00' }, level: 'balanced', bufferYes: true, bufferExtra: 0 },
+    cats: { thiet_yeu: 1300000, hoc_tap: 100000, giao_thong: 200000, giai_tri: 250000, mua_sam: 200000, an_vat: 250000 },
+    events: [], eventAmt: 0, habits: ['late'], nudge: { modes: ['offtrack'], time: '20:00' }, level: 'easy', bufferYes: true, bufferExtra: 0 },
   last: null, goals: [{ id: 'g1', name: 'Vé concert', amount: 1200000, months: 8 }, { id: 'g2', name: 'Quà sinh nhật mẹ', amount: 400000, months: 4 }],
   tx: seedTx('2026-12'), waited: [], kept: 0, notes: [], deposits: [], step: 0, mode: 'first', pinSet: false,
 });
@@ -511,11 +518,12 @@ const monthTx = () => S.tx.filter(t => t.m === S.month);
 function spentBy() { const o = {}; for (const t of monthTx()) if (t.amount < 0 && t.cat && CAT(t.cat) && !CAT(t.cat).skip) o[t.cat] = (o[t.cat] || 0) - t.amount; return o; }
 const catLeft = id => (P().budgets[id] || 0) - (spentBy()[id] || 0);
 function today() {
-  const p = P(), sp = spentBy(), flexSpent = sum(FLEX.map(k => sp[k]));
-  const todaySp = sum(monthTx().filter(t => t.d === S.day && FLEX.includes(t.cat)).map(t => -t.amount));
-  const daysLeft = daysIn(S.month) - S.day + 1;
-  const base = Math.max(0, Math.floor((p.flexBudget - (flexSpent - todaySp)) / daysLeft / 1000) * 1000);
-  return { base, left: base - todaySp };
+  const p = P(), sp = spentBy(), daysLeft = daysIn(S.month) - S.day + 1;
+  const todayBy = {}; for (const t of monthTx()) if (t.d === S.day && t.amount < 0 && DAILY.includes(t.cat)) todayBy[t.cat] = (todayBy[t.cat] || 0) - t.amount;
+  // each day-to-day category: what is left before today, spread evenly over the days left (today included)
+  const parts = DAILY.filter(k => p.budgets[k] > 0).map(k => ({ id: k, per: Math.max(0, Math.floor(((p.budgets[k] || 0) - ((sp[k] || 0) - (todayBy[k] || 0))) / daysLeft / 1000) * 1000), spent: todayBy[k] || 0 }));
+  const base = sum(parts.map(x => x.per)), todaySp = sum(Object.values(todayBy));
+  return { base, left: base - todaySp, parts, daysLeft };
 }
 const untagged = () => monthTx().filter(t => t.amount < 0 && !t.cat);
 const pname = id => (PRODUCTS.find(x => x.id === id) || {}).name || id;
@@ -698,13 +706,14 @@ function payConfirm() {
   if (!S.onboarded) block = `<div class="dz">${dzTag()}<div class="line">Thiết lập Dossier để biết còn tiêu được bao nhiêu trước khi trả tiền.</div><button class="dbtn" data-act="dossier">Thiết lập</button></div>`;
   else if (active) {
     const cl = c.cat ? catLeft(c.cat) : 0;
-    r = c.cat ? SAGE.moment({ amount: c.amount, cat: c.cat, hour: c.hour, left: t.left, catLeft: cl, habits: S.ans.habits, recent }) : { level: 0 };
+    r = c.cat ? SAGE.moment({ amount: c.amount, cat: c.cat, hour: c.hour, left: DAILY.includes(c.cat) ? t.left : cl, catLeft: cl, habits: S.ans.habits, recent }) : { level: 0 };
     const stale = needsSetup() ? `<div class="muted" style="margin-top:4px">Đang tạm dùng ngân sách ${mShort(S.month)} trước. Thiết lập tháng này để số đúng hơn.</div>` : '';
     let msg;
     if (!c.cat) msg = `<div class="line">Khoản này thuộc hạng mục nào? Bạn chọn, Dossier mới tính được phần còn lại.</div>`;
     else if (CAT(c.cat).skip) msg = `<div class="line">Không tính vào chi tiêu tháng này.</div>`;
     else if (!CAT(c.cat).flex) msg = `<div class="line">${CAT(c.cat).name} tháng này còn <b>${vnd(cl)}</b> → sau khoản này <b class="${cl - c.amount < 0 ? 'warn' : ''}">${vnd(cl - c.amount)}</b>.</div>${cl - c.amount < 0 ? '<div class="muted">Đây là khoản thiết yếu nên Dossier không hỏi lại.</div>' : ''}`;
-    else if (r.level === 1) msg = `<div class="line">Hôm nay còn <b>${vnd(t.left)}</b> → sau khoản này <b>${vnd(t.left - c.amount)}</b>. Trong mức, cứ thanh toán.</div>`;
+    else if (r.level === 1) msg = DAILY.includes(c.cat) ? `<div class="line">Hôm nay còn <b>${vnd(t.left)}</b> → sau khoản này <b>${vnd(t.left - c.amount)}</b>. Trong mức, cứ thanh toán.</div>` : `<div class="line">${CAT(c.cat).name} tháng này còn <b>${vnd(cl)}</b> → sau khoản này <b>${vnd(cl - c.amount)}</b>. Trong mức, cứ thanh toán.</div>`;
+    else if (!DAILY.includes(c.cat)) msg = `<div class="q">Khoản này vượt phần ${CAT(c.cat).name} còn lại tháng này.</div>${(r.reasons || []).map(x => `<div class="reason">${x}</div>`).join('')}<div class="cmp"><div>${CAT(c.cat).name} còn<b>${vnd(cl)}</b></div><div>Sau khoản này<b class="warn">${vnd(cl - c.amount)}</b></div></div>`;
     else msg = `<div class="q">${r.level === 3 ? 'Bạn có thật sự cần không?' : 'Khoản này vượt mức hôm nay.'}</div>${(r.reasons || []).map(x => `<div class="reason">${x}</div>`).join('')}
       <div class="cmp"><div>Hôm nay còn<b>${vnd(t.left)}</b></div><div>Sau khoản này<b class="warn">${vnd(t.left - c.amount)}</b></div><div>${CAT(c.cat).name}<b class="${cl - c.amount < 0 ? 'warn' : ''}">${vnd(cl - c.amount)}</b></div></div>`;
     block = `${quickCat(c.cat, c.amount)}${c.cat ? `<div class="dz">${dzTag()}${msg}${stale}</div>` : ''}`;
@@ -772,7 +781,10 @@ function hub() {
   layer(`${needsSetup() ? `<div class="plain"><b>${mLabel(S.month)} chưa thiết lập.</b> Dossier đang tạm dùng ngân sách tháng trước.<button class="dbtn solid" data-act="setupm">Thiết lập ${mShort(S.month)}</button></div>` : ''}
   ${canSave() ? `<button class="bbtn" data-act="offer">Có thể gửi ${vnd(savable(room()))} vào tiết kiệm</button>` : ''}
   <div class="center" style="margin-top:8px"><div class="muted">Hôm nay còn được tiêu</div><div style="font:700 38px var(--font);letter-spacing:-.02em" class="${t.left < 0 ? 'warn' : ''}">${vnd(t.left)}</div>
-  <div class="muted">Mức mỗi ngày ${vnd(t.base)}, ngày ${S.day}/${daysIn(S.month)} của ${mShort(S.month)}</div></div>
+  <div class="muted">Ăn uống, đi lại, giải trí. Ngày ${S.day}/${daysIn(S.month)} của ${mShort(S.month)}</div></div>
+  <div class="card"><h5>Hôm nay tiêu thế nào cho hợp lý</h5>${t.parts.map(x => `<div class="kv"><span>${CAT(x.id).name}${x.spent ? ` <span class="muted">(đã tiêu ${vnd(x.spent)})</span>` : ''}</span><b>${vnd(x.per)}</b></div>`).join('')}
+    ${['mua_sam', 'hoc_tap'].filter(k => p.budgets[k] > 0).map(k => `<div class="kv"><span>${CAT(k).name} <span class="muted">(tính theo tháng)</span></span><b>còn ${vnd(catLeft(k))}</b></div>`).join('')}
+    <div class="muted" style="font-size:12.5px;margin-top:6px">Chia đều phần còn lại cho ${t.daysLeft} ngày còn lại. Hôm nào tiêu ít hơn, phần dư cộng vào các ngày sau. Mua sắm và học tập không trừ vào mức mỗi ngày.</div></div>
   <div class="card"><h5>Ngân sách bạn tự đặt cho ${mShort(S.month)}</h5>${cats}${untagged().length ? `<div class="muted" style="margin-top:8px">${untagged().length} giao dịch chưa phân loại, chưa tính vào đây. <a href="#" data-act="history" style="color:var(--dz)">Phân loại</a></div>` : ''}</div>
   <div class="card" data-act="savings" style="cursor:pointer"><h5>Mục tiêu tiết kiệm<span class="r" style="color:var(--dz)">Xem tiến độ ›</span></h5>${goalsSaved().map(g => { const pc = Math.min(100, Math.round(100 * g.saved / g.amount)), rm = reachMonth(p.goals.find(x => x.id === g.id) || {}); return `<div class="catrow"><div class="top"><span>${esc(g.name)}</span><span>${vnd(g.saved)} / ${vnd(g.amount)}</span></div><div class="bar"><div style="width:${pc}%"></div></div><div class="muted" style="font-size:12px;margin-top:3px">${g.saved >= g.amount ? 'Đã đủ' : rm ? 'Dự kiến đủ ' + mLabel(rm) : 'Chưa tính được ngày đủ'}</div></div>`; }).join('')}
    <div class="catrow"><div class="top"><span>Quỹ bất ngờ <span class="muted">(rút ngay)</span></span><span>${vnd(buffer())}</span></div></div></div>
@@ -839,7 +851,8 @@ function analysis() {
   <div class="plain">${p.surplusRaw >= 0 ? `Bạn dành nhiều nhất cho <b>${CAT(max[0]).name}</b>. Sau mọi khoản chi còn dư <b>${vnd(p.surplus)}</b> mỗi tháng để để dành.` : `Tổng chi đang <b class="warn">vượt tiền về ${vnd(-p.surplusRaw)}</b>. Hãy giảm bớt hạng mục linh hoạt.`}</div>
   <div class="card donut"><div style="width:112px;height:112px;border-radius:50%;background:conic-gradient(${stops});position:relative;flex:none"><div style="position:absolute;inset:20px;border-radius:50%;background:var(--navy);display:grid;place-items:center;font-weight:700;font-size:10.5px;text-align:center;line-height:1.3">${vnd(S.ans.income)}<br><span class="muted">tiền về</span></div></div>
   <div class="lg" style="flex:1">${seg.map(([l, v, c]) => `<div><i style="background:${c}"></i>${l}<b style="margin-left:auto">${vnd(v)}</b></div>`).join('')}</div></div>
-  <div class="card"><h5>Dossier ghi nhận</h5><div class="kv"><span>Mức mỗi ngày cho khoản linh hoạt</span><b>${vnd(Math.floor(p.flexBudget / daysIn(S.month) / 1000) * 1000)}</b></div>
+  <div class="plain">Dossier giữ đủ tiền sống trước: mỗi ngày khoảng <b>${vnd(Math.floor(p.dailyBudget / daysIn(S.month) / 1000) * 1000)}</b> cho ăn uống, đi lại, giải trí. Phần còn dư mới để dành.${p.livingTopUp ? ` Tiền ăn bạn đặt dưới mức tối thiểu ${vnd(MIN_FOOD_DAY)}/ngày, nên Dossier nâng thêm ${vnd(p.livingTopUp)}. Mục tiêu có thể đạt chậm hơn một chút.` : ''}</div>
+  <div class="card"><h5>Dossier ghi nhận</h5><div class="kv"><span>Tiêu mỗi ngày (ăn uống, đi lại, giải trí)</span><b>${vnd(Math.floor(p.dailyBudget / daysIn(S.month) / 1000) * 1000)}</b></div>
   <div class="kv"><span>Lúc dễ chi bốc đồng</span><b>${habits.join(', ') || 'Không chọn'}</b></div>${S.ans.eventAmt > 0 ? `<div class="kv"><span>Dành cho sự kiện</span><b>${vnd(S.ans.eventAmt)}</b></div>` : ''}
   <div class="kv"><span>Mục tiêu</span><b>${S.goals.length} mục tiêu, ${vnd(sum(S.goals.map(g => g.amount)))}</b></div></div>
   ${p.surplusRaw >= 0 ? '<button class="dbtn solid" data-act="tosurprise">Tiếp: quỹ cho bất ngờ</button>' : ''}<button class="prevq" data-act="qback2">‹ Câu trước</button>`, { title: 'Phân tích', dossier: true, flow: true });
@@ -857,9 +870,9 @@ function surpriseQ() {
   <button class="dbtn" data-act="bufno">Không, dồn hết cho mục tiêu</button><button class="prevq" data-act="back">‹ Bước trước</button>`, { title: 'Quỹ bất ngờ', dossier: true, flow: true });
 }
 function planScreen() {
-  const lv = S.ans.level, names = { easy: ['Nhẹ nhàng', 'giữ nguyên ngân sách linh hoạt'], balanced: ['Cân bằng', 'bớt 10% khoản linh hoạt'], ambitious: ['Quyết tâm', 'bớt 20% khoản linh hoạt'] };
+  const lv = S.ans.level, names = { easy: ['Nhẹ nhàng (gợi ý)', 'tiêu đúng như bạn đặt, mục tiêu có thể lâu hơn'], balanced: ['Cân bằng', 'bớt 10% giải trí, mua sắm, ăn vặt'], ambitious: ['Quyết tâm', 'bớt 20% giải trí, mua sắm, ăn vặt'] };
   const all = Object.fromEntries(Object.keys(names).map(k => [k, SAGE.plan(S.ans, goalsSaved(), k, buffer(), PRODUCTS)])), p = all[lv];
-  layer(`<div class="h1">Kế hoạch để dành</div><p class="lead">Chọn mức. Đổi lại được vào mỗi lần thiết lập tháng.</p>
+  layer(`<div class="h1">Kế hoạch để dành</div><p class="lead">Chọn mức. Mức nào cũng giữ ít nhất ${vnd(MIN_FOOD_DAY)} mỗi ngày cho bữa ăn, không cắt tiền ăn và đi lại. Đổi lại được vào mỗi lần thiết lập tháng.</p>
   ${Object.entries(names).map(([k, [n, d]]) => `<button class="opt ${lv === k ? 'on' : ''}" data-act="set" data-k="ans.level" data-v="${k}"><b>${n}</b><span class="r">${vnd(all[k].surplus)}/tháng</span><br><span class="muted">${d}</span></button>`).join('')}
   <div class="card"><h5>Chia mỗi tháng</h5><div class="kv"><span>Quỹ bất ngờ</span><b>${vnd(p.toBuffer)}</b></div>
   ${p.goals.map(g => `<div class="kv"><span>${esc(g.name)}<br><span class="muted">${pname(g.productId)}${g.interest ? ', +' + vnd(g.interest) + ' lãi' : ''}</span></span><b>${vnd(g.monthly)}<br><span class="muted">${g.monthsToGoal > 0 ? (g.monthsToGoal <= g.months ? `đủ sau ${g.monthsToGoal} tháng` : `<span class="warn">${g.monthsToGoal} tháng, chậm hơn ${g.monthsToGoal - g.months}</span>`) : g.monthsToGoal === 0 ? 'đã đủ' : '<span class="warn">chưa đủ tiền</span>'}</span></b></div>`).join('')}

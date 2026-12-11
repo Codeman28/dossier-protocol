@@ -42,14 +42,15 @@ r = 11; ga.cell(r, 1, 'Thông số mô phỏng').font = f_b; r += 1
 head(ga, r, ['Thông số', 'Giá trị', 'Ghi chú'], [44, 18, 90]); r += 1
 PARAM = {}
 params = [
-    ('m1', 'Tháng 1 mô phỏng', d('2026-12'), MON, 'Tháng bắt đầu dùng Dossier. Thiết lập lần đầu (14 câu hỏi).'),
-    ('m2', 'Tháng 2 mô phỏng', d('2027-01'), MON, 'Thiết lập lại đầu tháng (13 câu, điền sẵn theo tháng trước).'),
+    ('m1', 'Tháng 1 mô phỏng', d('2026-12'), MON, 'Tháng bắt đầu dùng Dossier. Thiết lập lần đầu (12 câu hỏi; tiền vào do ngân hàng cung cấp).'),
+    ('m2', 'Tháng 2 mô phỏng', d('2027-01'), MON, 'Thiết lập lại đầu tháng (11 câu, điền sẵn theo tháng trước).'),
     ('end', 'Ngày chốt kết quả', d('2027-02'), MON, 'Kết quả "sau 2 tháng" chốt vào ngày tiền vào tài khoản của tháng 3 (02/2027), trước lần gửi thứ ba.'),
     ('round', 'Làm tròn phần dư xuống', 10000, VND, 'Engine làm tròn phần dư và từng khoản phân bổ xuống bội số 10.000 đ.'),
     ('bufpct', 'Tỷ lệ phần dư đề xuất cho Quỹ bất ngờ', 0.3, PCT, 'Đề xuất tối đa 30% phần dư mỗi tháng, cho đến khi quỹ đủ 1 tháng chi thiết yếu (cố định + thiết yếu + học tập + giao thông).'),
     ('easy', 'Hệ số ngân sách linh hoạt: Nhẹ nhàng', 1.0, '0.00', 'Giữ nguyên ngân sách giải trí, mua sắm, ăn vặt người dùng khai.'),
     ('balanced', 'Hệ số ngân sách linh hoạt: Cân bằng', 0.9, '0.00', 'Bớt 10% khoản linh hoạt (làm tròn xuống 10.000 đ).'),
     ('ambitious', 'Hệ số ngân sách linh hoạt: Quyết tâm', 0.8, '0.00', 'Bớt 20% khoản linh hoạt.'),
+    ('food', 'Tiền ăn tối thiểu mỗi tháng khi thuê trọ', 1200000, VND, 'Đủ sống trước: 40.000 đ/ngày × 30 ngày (2 bữa đơn giản cho sinh viên ở TP.HCM). Nếu người dùng thuê trọ (tiền nhà > 0) và khai tiền ăn thấp hơn, engine nâng lên mức này và lấy bớt từ phần để dành. Ở cùng gia đình thì không áp.'),
 ]
 for key, name, val, fmt, note in params:
     put(ga, r, 1, name); c = put(ga, r, 2, val, f_in, fmt); c.fill = fill_key; put(ga, r, 3, note, wrap=True); PARAM[key] = f"'Giả định'!$B${r}"; r += 1
@@ -134,7 +135,8 @@ for p in R['personas']:
         scale = f"IF({lv}=\"Nhẹ nhàng\",{PARAM['easy']},IF({lv}=\"Cân bằng\",{PARAM['balanced']},{PARAM['ambitious']}))"
         put(tt, r, 1, f"=Input!A{i}", f_link); put(tt, r, 2, f"=Input!B{i}", f_link, MON); put(tt, r, 3, f"={I(icol('Tiền về'))}", f_link, VND)
         put(tt, r, 4, f"=SUM(Input!E{i}:G{i})", fmt=VND)
-        put(tt, r, 5, '=' + '+'.join(I(c) for c in esscols), fmt=VND)
+        food = I(icol([c['name'] for c in cats if c['id'] == 'thiet_yeu'][0]))
+        put(tt, r, 5, '=' + '+'.join(I(c) for c in esscols) + f"+IF({I(icol('Tiền nhà'))}>0,MAX(0,{PARAM['food']}-{food}),0)", fmt=VND)
         put(tt, r, 6, '=' + '+'.join(f"FLOOR({I(c)}*{scale},{PARAM['round']})" for c in flexcols), fmt=VND)
         put(tt, r, 7, f"={I(icol('Chi thêm cho sự kiện'))}", f_link, VND)
         put(tt, r, 8, f"=D{r}+E{r}+F{r}+G{r}", fmt=VND); put(tt, r, 9, f"=C{r}-H{r}", fmt=VND)
