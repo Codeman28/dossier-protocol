@@ -26,7 +26,7 @@ Demo: `Dossier-demo-v2.html` (one self-contained file, works offline). Source: `
 
 | Requirement | v2 behaviour |
 |---|---|
-| More questions in Smart Analysis | 5 → 13 the first time (income and sources, fixed costs, 6 categories, events this month, habits, goals, reminders, PIN); 12 every month. The payday question was dropped after feedback: students rarely know the exact day. |
+| More questions in Smart Analysis | 5 → 12 the first time (fixed costs, 6 categories, events this month, habits, goals, reminders, PIN); 11 every month. Money in (received this month and the usual monthly amount) is supplied by the bank app itself. The payday question was dropped after feedback: students rarely know the exact day. |
 | Set up again every month | Day 1 of each month: notification, card shows "Cần làm", reminder every day until done. Until then the previous month's budget is used and labelled as such |
 | No automatic analysis | Dossier no longer reads transaction history. The user enters a budget per category. Payments are tagged by the user (one tap) at checkout; untagged ones are listed in Lịch sử giao dịch; cash is entered by hand |
 | Regular reminders | Start of month, money arriving with room to save, daily reminder while setup is missing, 3 days before month end, mid-month summary, category at 80 % / 100 %, untagged payments, waited item after 1 h, plus the user's chosen mode (only when off track by default / daily / weekly) and time |
@@ -107,7 +107,7 @@ Boosters work like a "speed-up" offer in a game: for each goal Dossier shows the
 Manual expense entry is removed. On the bank's Domestic transfer screen, the "Phân loại giao dịch" field becomes a highlighted grid of one-tap buttons (Ăn uống, Thiết yếu, Giải trí, Mua sắm, Học tập, Đi lại, Hoá đơn, Khác). Each button shows what is left in that budget, and the selected one shows the balance after this payment. Categorizing is part of paying, with no extra step.
 
 Information flow:
-1. The user enters income, budgets and goals; data is encrypted on the device as it is entered.
+1. The user enters budgets and goals; data is encrypted on the device as it is entered. Money in comes straight from the bank app (`GET /bank/inflow`), never from a Dossier server.
 2. The Dossier engine, shipped inside the bank app and authorized by the bank, analyses it on the device.
 3. When the user confirms a saving order, the order (amount, product, choices) is encrypted and signed on the device; the Dossier relay forwards it to the bank.
 4. When the user opens savings progress, Dossier forwards a signed request to the bank; the bank replies sealed to a one-time key of that phone (`POST /relay/v2/progress`).

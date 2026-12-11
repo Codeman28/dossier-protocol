@@ -26,7 +26,7 @@ Click the steps on the left panel, or press the keys:
 ## What changed in v2
 
 - Built into the host bank app's home screen; each bank function shows where Dossier appears.
-- Smart setup: 13 questions the first time (no payday question), set up again at the start of every month. Dossier does not read transaction history; the user enters a budget per category.
+- Smart setup: 12 analysis questions the first time (no income question: money in comes straight from the bank, which runs the Dossier protocol; nothing goes to a Dossier data centre). A demo "Tự động điền thiết lập" button fills sample answers, set up again at the start of every month. Dossier does not read transaction history; the user enters a budget per category.
 - Moment check only when the payment is non-essential **and** above today's amount.
 - No payday question. When the account holds more than this month's plan still needs, Dossier suggests saving the plan amount and offers boosters ("add 170,000 đ and the concert goal is reached a month sooner"). The check runs on the phone inside the bank app.
 - Before any money moves, Dossier shows which term deposit each goal goes into, the rate and the maturity date. A savings tracker shows how much is saved and when each goal is reached.

@@ -148,6 +148,7 @@ button{font-family:inherit}
 .qc-b.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 0 1.5px var(--c) inset}
 .sec2{font:700 15px var(--font);margin:16px 0 4px}.f.src{border:1px solid rgba(212,242,90,.35)}.acc-pill{background:var(--lime);color:#121212;padding:2px 8px;border-radius:8px}
 .flow-l{padding-left:18px;font-size:14px;line-height:1.5}.flow-l li{margin-top:6px}
+.autofill{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:12px;border:1px dashed var(--dz);background:transparent;color:var(--dz);font:600 13px var(--font);cursor:pointer}
 .prevq{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font:600 14px var(--font);padding:8px 14px;cursor:pointer}
 .prevq:hover{color:var(--ink)}
 .opt.chk{position:relative;padding-left:52px}.opt.chk .box{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--font);color:#121212}
@@ -273,7 +274,7 @@ const BANK = (() => {
   const KEY = 'dossier.v2.bank';
   const fresh = () => ({ accounts: [{ id: '0071000123', kind: 'current', name: 'Tài khoản thanh toán', balance: 2350000 },
     { id: '0071-BUF-000001', kind: 'buffer', name: 'Quỹ bất ngờ', balance: 600000, product_id: 't1' }], devices: {}, keys: null, executed: [], seen: [] });
-  let B; try { B = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} B ||= fresh();
+  let B; try { B = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} B ||= fresh(); B.inflows ||= [{ m: '2026-12', amount: 4500000, party: 'Chuyển khoản gia đình' }]; B.regular ||= 4500000;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(B)); } catch {} };
   const PRODUCTS = [{ id: 'flex', name: 'Tiết kiệm linh hoạt', months: 0, rate: 0.002, minDeposit: 0, earlyRate: 0.002 },
     { id: 't1', name: 'Kỳ hạn 1 tháng', months: 1, rate: 0.021, minDeposit: 100000, earlyRate: 0.002 },
@@ -313,13 +314,15 @@ const BANK = (() => {
     if (!(await E2E.verify(dev.jwk, req, signature))) E(401, 'chữ ký không khớp khoá thiết bị');
     if (Math.abs(Date.now() - req.ts) > 300000) E(400, 'yêu cầu hết hạn');
     if (B.seen.includes(req.nonce)) E(409, 'yêu cầu đã được dùng'); B.seen.push(req.nonce); save();
+    if (req.kind === 'inflow') return E2E.seal({ at: new Date().toISOString(), month: req.month, received: B.inflows.filter(x => x.m === req.month).reduce((a, x) => a + x.amount, 0), regular: B.regular }, req.replyKey);
     const data = { at: new Date().toISOString(), accounts: B.accounts.filter(a => a.kind !== 'current').map(a => ({ ...a })), executed: B.executed.filter(x => x.payload.deviceId === req.deviceId && x.payload.action === 'sweep.accept').map(x => ({ at: x.at, amount: x.payload.amount })) };
     return E2E.seal(data, req.replyKey);
   }
   const routes = {
     'GET /bank/accounts': () => B.accounts.map(a => ({ ...a })),
     'GET /bank/products': () => PRODUCTS,
-    'POST /bank/income': b => { acc('current').balance += b.amount; save(); return { ok: true }; },
+    'GET /bank/inflow': (b, q) => ({ month: q.get('m'), received: B.inflows.filter(x => x.m === q.get('m')).reduce((a, x) => a + x.amount, 0), regular: B.regular }),
+    'POST /bank/income': b => { acc('current').balance += b.amount; B.inflows.push({ m: b.m, amount: b.amount, party: b.party }); save(); return { ok: true }; },
     'POST /bank/pay': b => { acc('current').balance -= b.amount; save(); return { ok: true }; },
     'POST /bank/devices': b => { B.devices[b.deviceId] = { jwk: b.publicKeyJwk }; save(); return { ok: true }; },   // through the authenticated bank app session
   };
@@ -349,7 +352,7 @@ const RELAY = (() => {
       const dev = R.devices[b.req?.deviceId]; if (!dev) E(404, 'unknown device');
       if (!(await E2E.verify(dev.jwk, b.req, b.signature))) E(401, 'signature does not match the device key');
       const box = await BANK.progress(b.req, b.signature);   // forward to the bank; the answer is sealed for the phone only
-      R.requests.push({ seq: R.requests.length + 1, device: b.req.deviceId, ts: b.req.ts, kind: 'progress', reply: box.body.ct.slice(0, 96) }); save();
+      R.requests.push({ seq: R.requests.length + 1, device: b.req.deviceId, ts: b.req.ts, kind: b.req.kind || 'progress', reply: box.body.ct.slice(0, 96) }); save();
       return { box };
     },
     'GET /relay/v2/ledger': (b, q) => R.ledger.filter(r => r.device === q.get('deviceId')).map(r => ({ seq: r.seq, hash: r.hash, ts: r.ts })),
@@ -552,6 +555,18 @@ async function signAndSend(action, extra = {}) {
 }
 // Vault backup: readable by the user (PIN) and the bank (bank key), not by the Dossier vendor.
 // Savings progress: asked through Dossier, answered by the bank, readable only on this phone.
+async function bankAsk(extra) {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const req = { ...extra, deviceId: DK.id, ts: Date.now(), nonce: crypto.getRandomValues(new Uint32Array(2)).join('-'), replyKey: await crypto.subtle.exportKey('jwk', kp.publicKey) };
+  const r = await api('/relay/v2/progress', { method: 'POST', body: { req, signature: await SSPCrypto.sign(DK, req) } });
+  if (r.error) throw new Error(r.error);
+  return E2E.openAsBank(r.box, kp.privateKey);
+}
+// Money coming in: the bank runs the Dossier protocol, so its own app backend supplies the figure; it never goes to a Dossier server. Dossier plans with the larger of what has arrived and VCB's usual monthly figure.
+async function fetchInflow() {
+  const d = await api('/bank/inflow?m=' + S.month);
+  S.inflow = { m: S.month, received: d.received, regular: d.regular }; S.ans.income = Math.max(d.received, d.regular); save(); return d;
+}
 async function fetchProgress() {
   const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const req = { deviceId: DK.id, ts: Date.now(), nonce: crypto.getRandomValues(new Uint32Array(2)).join('-'), replyKey: await crypto.subtle.exportKey('jwk', kp.publicKey) };
@@ -768,7 +783,7 @@ function hub() {
 }
 function intro() {
   layer(`<div class="h1" style="margin-top:14px">Tiêu thoải mái. Để dành có chủ đích.</div>
-  <p class="lead">Dossier cho bạn biết hôm nay còn tiêu được bao nhiêu. Đầu tháng bạn ghi số tiền nhận được và định chi bao nhiêu cho từng khoản. Sắp tiêu quá tay thì Dossier nhắc. Tiền chỉ chuyển đi khi bạn bấm đồng ý.</p>
+  <p class="lead">Dossier cho bạn biết hôm nay còn tiêu được bao nhiêu. Số tiền vào tài khoản lấy thẳng từ VCB, bạn không cần nhập. Đầu tháng bạn chỉ đặt định chi bao nhiêu cho từng khoản. Sắp tiêu quá tay thì Dossier nhắc. Tiền chỉ chuyển đi khi bạn bấm đồng ý.</p>
   <div class="card"><div class="kv"><span>Số liệu</span><b>Do bạn tự nhập</b></div><div class="kv"><span>Mỗi tháng</span><b>Xem lại một lần vào đầu tháng</b></div><div class="kv"><span>Dữ liệu</span><b>Chỉ bạn và VCB đọc được</b></div><div class="kv"><span>Chuyển tiền</span><b>Chỉ khi bạn đồng ý</b></div></div>
   <button class="dbtn solid" data-act="setupf">Bắt đầu: 13 câu hỏi</button>`, { title: 'Giới thiệu', dossier: true });
 }
@@ -780,9 +795,6 @@ function catQ(id) { const c = CAT(id); return { key: id, render: () => `<div cla
   <p class="lead">${c.hint}.${c.flex ? ' Đây là khoản linh hoạt: Dossier sẽ kiểm tra lúc bạn trả tiền nếu vượt mức hôm nay.' : ''}</p>
   ${money('ans.cats.' + id, S.ans.cats[id])}<div class="chips">${c.sug.map(v => `<button class="chip ${+S.ans.cats[id] === v ? 'on' : ''}" data-act="set" data-k="ans.cats.${id}" data-v="${v}">${vnd(v)}</button>`).join('')}</div>${lastHint(id)}` }; }
 const QS = {
-  income: { render: () => `<div class="h1">Tháng này bạn nhận được bao nhiêu?</div><p class="lead">Cộng tất cả các nguồn. Dossier không xem số dư hay lịch sử để đoán.</p>
-    ${money('ans.income', S.ans.income)}<div class="lbl"><span>Từ đâu? (chọn nhiều)</span></div>
-    <div class="chips">${SOURCES.map(s => `<button class="chip ${S.ans.sources.includes(s) ? 'on' : ''}" data-act="tog" data-k="ans.sources" data-v="${s}">${s}</button>`).join('')}</div>` },
   fixed: { render: () => `<div class="h1">Khoản cố định mỗi tháng</div><p class="lead">Những khoản gần như không đổi. Để 0 nếu không có.</p>
     <div class="lbl"><span>Tiền nhà</span></div>${money('ans.fixed.rent', S.ans.fixed.rent)}<div class="lbl"><span>Điện, nước</span></div>${money('ans.fixed.power', S.ans.fixed.power)}
     <div class="lbl"><span>Điện thoại, internet</span></div>${money('ans.fixed.phone', S.ans.fixed.phone)}` },
@@ -803,7 +815,7 @@ const QS = {
   pin: { render: () => `<div class="h1">Câu cuối: đặt mã PIN cho kế hoạch</div><input class="inp" id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="6 chữ số" value="246810">
     <details><summary>Vì sao cần PIN? (bỏ qua được)</summary><p class="lead" style="font-size:13px">Câu trả lời của bạn được mã hoá ngay trên điện thoại bằng PIN này. Ngân hàng chỉ giữ bản đã mã hoá, không mở được.</p></details>` },
 };
-const QLIST = mode => ['income', 'fixed', 'thiet_yeu', 'hoc_tap', 'giao_thong', 'giai_tri', 'mua_sam', 'an_vat', 'events', 'habits', 'goals', 'nudge', ...(mode === 'first' ? ['pin'] : [])];
+const QLIST = mode => ['fixed', 'thiet_yeu', 'hoc_tap', 'giao_thong', 'giai_tri', 'mua_sam', 'an_vat', 'events', 'habits', 'goals', 'nudge', ...(mode === 'first' ? ['pin'] : [])];
 function setup() {
   const list = QLIST(S.mode), i = S.step, key = list[i], n = list.length;
   layer(`<div class="steps">${list.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
@@ -812,6 +824,7 @@ function setup() {
   ${QS[key].render()}
   <button class="dbtn solid" data-act="qnext">${i < n - 1 ? (S.mode === 'month' ? 'Tiếp (giữ hoặc đã sửa)' : 'Tiếp') : 'Xem phân tích'}</button>${i ? '<button class="prevq" data-act="qback">‹ Câu trước</button>' : ''}`,
     { title: S.mode === 'month' ? 'Thiết lập ' + mShort(S.month) : 'Thiết lập', dossier: true, flow: true });
+  const q = document.querySelector('.layer .qcount'); if (q) q.insertAdjacentHTML('afterend', '<button class="autofill" data-act="qauto">Tự động điền thiết lập (demo)</button>');
 }
 
 /* analysis of the user's own numbers, then the surprise-fund question, then the plan */
@@ -822,6 +835,7 @@ function analysis() {
   const stops = seg.map(([, v, c]) => { const s = `${c} ${a}% ${a + 100 * v / tot}%`; a += 100 * v / tot; return s; }).join(',');
   const habits = S.ans.habits.map(k => (HABITS.find(h => h[0] === k) || [])[1]).filter(Boolean);
   layer(`<div class="h1">${S.mode === 'month' ? 'T' + mLabel(S.month).slice(1) : 'Tháng'} của bạn, theo số bạn khai</div>
+  ${S.inflow ? `<div class="card"><div class="kv"><span>Tiền vào ${mShort(S.month)} (từ VCB)</span><b>${vnd(S.inflow.received)}</b></div><div class="kv"><span>Thường mỗi tháng</span><b>${vnd(S.inflow.regular)}</b></div><div class="muted" style="font-size:12.5px">Dossier tính kế hoạch theo ${vnd(S.ans.income)}. Bạn không cần nhập.</div></div>` : ''}
   <div class="plain">${p.surplusRaw >= 0 ? `Bạn dành nhiều nhất cho <b>${CAT(max[0]).name}</b>. Sau mọi khoản chi còn dư <b>${vnd(p.surplus)}</b> mỗi tháng để để dành.` : `Tổng chi đang <b class="warn">vượt tiền về ${vnd(-p.surplusRaw)}</b>. Hãy giảm bớt hạng mục linh hoạt.`}</div>
   <div class="card donut"><div style="width:112px;height:112px;border-radius:50%;background:conic-gradient(${stops});position:relative;flex:none"><div style="position:absolute;inset:20px;border-radius:50%;background:var(--navy);display:grid;place-items:center;font-weight:700;font-size:10.5px;text-align:center;line-height:1.3">${vnd(S.ans.income)}<br><span class="muted">tiền về</span></div></div>
   <div class="lg" style="flex:1">${seg.map(([l, v, c]) => `<div><i style="background:${c}"></i>${l}<b style="margin-left:auto">${vnd(v)}</b></div>`).join('')}</div></div>
@@ -931,7 +945,7 @@ async function privacy() {
   const v = await api('/relay/v2/vault?deviceId=' + DK.id), led = await api('/relay/v2/ledger?deviceId=' + DK.id), fp = await SSPCrypto.fingerprint(DK.pubJwk), bfp = await E2E.fingerprint(BANKPUB);
   layer(`<div class="plain"><b>Mã hoá đầu cuối.</b> Dữ liệu chi tiêu được khoá ngay trên điện thoại. Chỉ bạn và VCB mở được, nhà cung cấp Dossier thì không.</div>
   <div class="card"><h5>Thông tin của bạn đi thế nào?</h5><ol class="flow-l">
-    <li><b>Bạn nhập</b> số tiền, ngân sách, mục tiêu. Mã hoá ngay trên máy khi bạn nhập.</li>
+    <li><b>Bạn nhập</b> ngân sách, mục tiêu. Mã hoá ngay trên máy khi bạn nhập. Số tiền vào tài khoản VCB cung cấp thẳng trong app, không qua máy chủ Dossier.</li>
     <li><b>Phân tích ngay trên máy</b> bằng bộ máy Dossier cài sẵn trong app VCB, được VCB uỷ quyền. Số dư đọc từ app ngân hàng, không rời máy.</li>
     <li><b>Khi bạn bấm gửi tiết kiệm</b>, lệnh (gửi bao nhiêu, gói nào, bạn chọn gì) được mã hoá và ký trên máy. Dossier chuyển gói đó về VCB.</li>
     <li><b>Khi bạn xem tiến độ</b>, Dossier gửi yêu cầu tới VCB. VCB trả số liệu đã mã hoá cho riêng máy bạn, máy bạn mở ra để xem.</li>
@@ -955,12 +969,12 @@ function newMonth() {
   S.month = nextM(S.month); S.day = 1; S.lastSaveNote = null; save(); home();
   if (!S.onboarded) return toast(`Sang ${mLabel(S.month)}. Dossier chưa được thiết lập.`);
   const L = S.last, over = Object.keys(L.budgets).filter(k => (L.spent[k] || 0) > L.budgets[k]).map(k => CAT(k).name);
-  notify(`Bắt đầu ${mLabel(S.month)}: thiết lập lại kế hoạch`, `Xác nhận tiền nhận được, ngân sách từng hạng mục và thói quen tháng này. ${over.length ? `Tháng trước vượt: ${over.join(', ')}.` : 'Tháng trước bạn giữ đúng mọi hạng mục.'}`, 'setupm', 'Thiết lập ngay');
+  notify(`Bắt đầu ${mLabel(S.month)}: thiết lập lại kế hoạch`, `VCB cập nhật số tiền vào. Bạn xem lại ngân sách từng hạng mục và thói quen tháng này. ${over.length ? `Tháng trước vượt: ${over.join(', ')}.` : 'Tháng trước bạn giữ đúng mọi hạng mục.'}`, 'setupm', 'Thiết lập ngay');
 }
 // Money comes into the account (family transfer, part-time pay, a bonus). Dossier checks the balance on the device and suggests saving.
 async function payday() {
-  const first = S.incomeMonth !== S.month, amount = first ? S.ans.income : 1000000, party = first ? 'Chuyển khoản gia đình' : 'Lương làm thêm';
-  S.incomeMonth = S.month; await api('/bank/income', { method: 'POST', body: { amount } }); ACC = await api('/bank/accounts');
+  const first = S.incomeMonth !== S.month, amount = first ? 4500000 : 1000000, party = first ? 'Chuyển khoản gia đình' : 'Lương làm thêm';
+  S.incomeMonth = S.month; await api('/bank/income', { method: 'POST', body: { amount, m: S.month, party } }); if (S.onboarded) fetchInflow().catch(() => {}); ACC = await api('/bank/accounts');
   S.tx.push({ id: 'i' + Date.now(), m: S.month, d: S.day, amount, party, cat: 'thu' }); save(); home();
   if (!S.onboarded) return toast(`Tài khoản nhận ${vnd(amount)}. Dossier chưa được thiết lập.`);
   if (needsSetup()) return notify(`Tài khoản vừa nhận ${vnd(amount)}`, `Thiết lập ${mShort(S.month)} để Dossier tính phần có thể gửi. Chưa có đồng nào được chuyển.`, 'setupm', 'Thiết lập');
@@ -1016,7 +1030,7 @@ async function serverView() {
   <div class="flow"><span>Điện thoại khoá dữ liệu</span>→<span class="lock">Máy chủ Dossier chỉ lưu và chuyển tiếp</span>→<span>VCB mở bằng khoá riêng</span></div>
   <div class="sv"><div class="col"><h3>Máy chủ Dossier (nhà cung cấp)</h3><div class="who">Toàn bộ những gì cơ sở dữ liệu của nhà cung cấp đang giữ về thiết bị này. Không có khoá nào để mở.</div>
     <div class="rec"><b>Kho kế hoạch</b>${vault ? `<div class="mono">${cut(vault.body.ct)}</div><div class="muted" style="margin-top:4px">Khoá bọc cho VCB và cho PIN của bạn, cũng đã mã hoá.</div>` : '<span class="muted">Chưa có (thiết lập xong sẽ có)</span>'}</div>
-    ${(dump.requests || []).filter(q => q.device === DK.id).map(q => `<div class="rec"><b>Yêu cầu xem tiến độ #${q.seq}</b><div class="muted">VCB trả lời, đã mã hoá cho riêng điện thoại</div><div class="mono">${esc(q.reply.slice(0, 64))}…</div></div>`).join('')}
+    ${(dump.requests || []).filter(q => q.device === DK.id).map(q => `<div class="rec"><b>${q.kind === 'inflow' ? 'Yêu cầu số tiền vào' : 'Yêu cầu xem tiến độ'} #${q.seq}</b><div class="muted">VCB trả lời, đã mã hoá cho riêng điện thoại</div><div class="mono">${esc(q.reply.slice(0, 64))}…</div></div>`).join('')}
     ${mine.map(r => `<div class="rec"><b>Lệnh #${r.seq}</b><div class="muted">Thiết bị ${esc(r.device)}, lúc ${new Date(r.ts).toLocaleTimeString('vi-VN')}</div><div class="mono">${cut(r.envelope.box.body.ct)}</div></div>`).join('') || '<div class="rec muted">Chưa có lệnh chuyển tiền nào.</div>'}
   </div><div class="col bank"><h3>Ngân hàng VCB</h3><div class="who">Giải mã bằng khoá riêng của ngân hàng (trong HSM). Chỉ VCB và chính người dùng đọc được phần này.</div>
     <div class="rec"><b>Kho kế hoạch, đã giải mã</b>${plain ? `<div class="kv"><span>Tiền về mỗi tháng</span><b>${vnd(plain.ans.income)}</b></div>${Object.entries(plain.ans.cats).map(([k, v]) => `<div class="kv"><span>${CAT(k).name}</span><b>${vnd(v)}</b></div>`).join('')}<div class="kv"><span>Mục tiêu</span><b>${plain.goals.map(g => esc(g.name)).join(', ')}</b></div><div class="kv"><span>Giao dịch đã gắn hạng mục</span><b>${plain.tx.filter(t => t.cat && t.cat !== 'thu').length}</b></div>` : '<span class="muted">Chưa có</span>'}</div>
@@ -1079,10 +1093,14 @@ document.addEventListener('click', async e => {
     tog: () => { const arr = b.dataset.k.split('.').reduce((o, k) => o[k], S), i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v); save(); rerender(); },
     gadd: () => { S.goals.push({ id: 'g' + Date.now().toString(36), name: '', amount: 1000000, months: 6, start: S.month }); save(); rerender(); },
     gdel: () => { if (S.goals.length <= 1) return toast('Cần ít nhất một mục tiêu'); S.goals.splice(+v, 1); save(); rerender(); },
+    qauto: async () => { const d = DEF(); S.ans = { ...d.ans, ...S.ans, cats: { ...d.ans.cats, ...S.ans.cats }, fixed: { ...d.ans.fixed, ...S.ans.fixed } };
+      if (!S.goals.length || S.goals.some(g => !g.name || !(g.amount > 0) || !(g.months > 0))) S.goals = d.goals.map(g => ({ ...g, start: S.month }));
+      if (S.mode === 'first' && !PIN) { PIN = '123456'; S.pinSet = true; }
+      S.step = QLIST(S.mode).length - 1; save(); try { await fetchInflow(); } catch {} await syncVault(); STACK.push(analysis); analysis(); toast('Đã điền sẵn câu trả lời mẫu' + (S.mode === 'first' ? ', PIN demo 123456' : '')); },
     qnext: async () => { const list = QLIST(S.mode);
       if (list[S.step] === 'goals' && S.goals.some(g => !g.name || !(g.amount > 0) || !(g.months > 0))) return toast('Mỗi mục tiêu cần tên, số tiền và số tháng');
       if (list[S.step] === 'pin') { PIN = $('#pinIn').value; if (!/^\d{6}$/.test(PIN)) return toast('PIN gồm 6 chữ số'); S.pinSet = true; }
-      if (S.step < list.length - 1) { S.step++; save(); setup(); } else { await syncVault(); STACK.push(analysis); analysis(); } },
+      if (S.step < list.length - 1) { S.step++; save(); setup(); } else { try { await fetchInflow(); } catch {} await syncVault(); STACK.push(analysis); analysis(); } },
     qback: () => { S.step--; setup(); }, qback2: () => { STACK.pop(); S.step = QLIST(S.mode).length - 1; setup(); },
     flowexit: () => { S.step = 0; save(); STACK = STACK.filter(f => ![setup, analysis, surpriseQ, planScreen].includes(f)); const f = STACK.at(-1); f ? f() : home(); toast('Đã thoát thiết lập. Câu trả lời vẫn được giữ.'); },
     tosurprise: () => open(surpriseQ), bufyes: () => { S.ans.bufferYes = true; save(); open(planScreen); }, bufno: () => { S.ans.bufferYes = false; save(); open(planScreen); },
@@ -1134,7 +1152,7 @@ const ICONS = {
   t: '<svg viewBox="0 0 46 46"><rect x="2" y="2" width="19" height="19" rx="5" fill="#FFD84D"/><rect x="25" y="2" width="19" height="19" rx="9.5" fill="#F02AC8"/><rect x="2" y="25" width="19" height="19" rx="9.5" fill="#2BC66E"/><rect x="25" y="25" width="19" height="19" rx="5" fill="#4B4BF0"/></svg>',
   r: '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#121212"/><path d="M32 17a11 11 0 1 0 2 9" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round"/><path d="M27 15l6 2-1 6" fill="none" stroke="#B9ABF6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-const KEYS = [['m', 'Sang tháng mới', 'Ngày 1, Dossier nhắc thiết lập lại tiền nhận được, ngân sách và thói quen.'],
+const KEYS = [['m', 'Sang tháng mới', 'Ngày 1, Dossier nhắc xem lại ngân sách và thói quen. Tiền vào do VCB cung cấp.'],
   ['p', 'Có tiền vào tài khoản', 'Dossier xem số dư ngay trên máy, đề xuất gửi tiết kiệm và gói tăng tốc mục tiêu.'],
   ['d', 'Qua ngày mới', 'Tua thêm một ngày để thấy các nhắc nhở theo lịch.'],
   ['n', 'Nhắc nhở ngay', 'Gửi nhắc nhở theo chế độ người dùng đã chọn.'],
