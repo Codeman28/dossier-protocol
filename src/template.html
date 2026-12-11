@@ -146,6 +146,11 @@ button{font-family:inherit}
 .qc-b{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;font-family:var(--font)}
 .qc-b i{width:22px;height:22px;border-radius:7px;background:var(--c)}.qc-b b{font-size:12.5px;font-weight:700}.qc-b small{font-size:10.5px;color:var(--mute);min-height:13px}
 .qc-b.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 0 1.5px var(--c) inset}
+.ptag-row{display:flex;align-items:center;gap:10px;margin:10px 2px 0}
+.ptag{position:relative;display:inline-flex;align-items:center;height:28px;padding:0 14px 0 26px;font:800 13px var(--font);color:#121212;transform:rotate(-2deg);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 90%,#fff),var(--c));clip-path:polygon(13px 0,100% 0,100% 100%,13px 100%,0 50%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.ptag i{position:absolute;left:10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#14172a;box-shadow:0 0 0 2px #cfc6ad}
+.ptag-ch{background:none;border:0;color:var(--dz);font:600 12.5px var(--font);cursor:pointer;padding:4px}
 .sec2{font:700 15px var(--font);margin:16px 0 4px}.f.src{border:1px solid rgba(212,242,90,.35)}.acc-pill{background:var(--lime);color:#121212;padding:2px 8px;border-radius:8px}
 .flow-l{padding-left:18px;font-size:14px;line-height:1.5}.flow-l li{margin-top:6px}
 .autofill{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:12px;border:1px dashed var(--dz);background:transparent;color:var(--dz);font:600 13px var(--font);cursor:pointer}
@@ -615,7 +620,7 @@ function home() {
   const unread = S.notes.filter(n => !n.read).length;
   let card;
   if (!S.onboarded) card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier <em>trong VCB Digibank</em></div><span class="pill lime">Mới</span></div>
-      <div style="font:600 14.5px var(--font)">Biết mình còn tiêu được bao nhiêu, trước khi trả tiền.</div><div class="row"><small>13 câu hỏi, khoảng 3 phút</small><span class="go">Thiết lập ${mShort(S.month)} ›</span></div>`;
+      <div style="font:600 14.5px var(--font)">Biết mình còn tiêu được bao nhiêu, trước khi trả tiền.</div><div class="row"><small>12 câu hỏi, khoảng 3 phút</small><span class="go">Thiết lập ${mShort(S.month)} ›</span></div>`;
   else if (needsSetup()) card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier</div><span class="pill lime">Cần làm</span></div>
       <div style="font:600 15px var(--font)">${mLabel(S.month)} chưa thiết lập</div><div class="row"><small>Đang tạm dùng ngân sách tháng trước</small><span class="go">Thiết lập ›</span></div>`;
   else if (canSave()) { const r = room(); card = `<div class="row"><div class="brand"><span class="gem"></span>Dossier</div><span class="pill lime">Gợi ý gửi</span></div>
@@ -649,7 +654,7 @@ function rerender() { layer.same = true; (STACK.at(-1) || home)(); }
 function back() { STACK.pop(); const f = STACK.at(-1); f ? f() : home(); }
 const dzTag = (extra = '') => `<div class="brand"><span class="gem"></span>Dossier <em>từ VCB Digibank${extra ? ': ' + extra : ''}</em></div>`;
 // Quick categorization: one tap while paying. Dossier highlights the bank's "Phân loại giao dịch" field because the user has budgets.
-const QC = [['an_vat', 'Ăn uống'], ['thiet_yeu', 'Thiết yếu'], ['giai_tri', 'Giải trí'], ['mua_sam', 'Mua sắm'], ['hoc_tap', 'Học tập'], ['giao_thong', 'Đi lại'], ['co_dinh', 'Hoá đơn'], ['khong', 'Khác']];
+const QC = [['thiet_yeu', 'Ăn uống'], ['an_vat', 'Ăn vặt, đồ uống'], ['giai_tri', 'Giải trí'], ['mua_sam', 'Mua sắm'], ['hoc_tap', 'Học tập'], ['giao_thong', 'Đi lại'], ['co_dinh', 'Hoá đơn'], ['khong', 'Khác']];
 const QCOLOR = { an_vat: '#FFD86B', thiet_yeu: '#7CE0B5', giai_tri: '#FFB48A', mua_sam: '#FF9DB5', hoc_tap: '#5BC0EB', giao_thong: '#9FD8CB', co_dinh: '#8B7CFF', khong: '#9AA3B8' };
 function quickCat(sel, amount, act = 'pcat') {
   const on = S.onboarded && !needsSetup(), p = on ? P() : null, sp = on ? spentBy() : {};
@@ -716,10 +721,12 @@ function payConfirm() {
     else if (!DAILY.includes(c.cat)) msg = `<div class="q">Khoản này vượt phần ${CAT(c.cat).name} còn lại tháng này.</div>${(r.reasons || []).map(x => `<div class="reason">${x}</div>`).join('')}<div class="cmp"><div>${CAT(c.cat).name} còn<b>${vnd(cl)}</b></div><div>Sau khoản này<b class="warn">${vnd(cl - c.amount)}</b></div></div>`;
     else msg = `<div class="q">${r.level === 3 ? 'Bạn có thật sự cần không?' : 'Khoản này vượt mức hôm nay.'}</div>${(r.reasons || []).map(x => `<div class="reason">${x}</div>`).join('')}
       <div class="cmp"><div>Hôm nay còn<b>${vnd(t.left)}</b></div><div>Sau khoản này<b class="warn">${vnd(t.left - c.amount)}</b></div><div>${CAT(c.cat).name}<b class="${cl - c.amount < 0 ? 'warn' : ''}">${vnd(cl - c.amount)}</b></div></div>`;
-    block = `${quickCat(c.cat, c.amount)}${c.cat ? `<div class="dz">${dzTag()}${msg}${stale}</div>` : ''}`;
+    // already categorized: only a small tag under the details; otherwise the one-tap grid
+    block = c.cat ? `<div class="dz">${dzTag()}${msg}${stale}</div>` : quickCat(c.cat, c.amount);
   }
   layer(`<div class="center muted" style="margin-top:6px">Số tiền</div><div class="center" style="font:700 34px var(--font)">${vnd(c.amount)}</div>
   <div class="f"><div class="kv"><span>Từ tài khoản</span><b>0071000123</b></div><div class="kv"><span>Đến</span><b>${esc(c.to)}</b></div><div class="kv"><span>Nội dung</span><b>${esc(c.note)}</b></div><div class="kv"><span>Phí</span><b>Miễn phí</b></div></div>
+  ${active && c.cat ? `<div class="ptag-row"><span class="ptag" style="--c:${QCOLOR[c.cat] || '#9AA3B8'}"><i></i>${(QC.find(q => q[0] === c.cat) || [, CAT(c.cat).name])[1]}</span><button class="ptag-ch" data-act="pcatclear">Đổi</button></div>` : ''}
   ${block}<button class="bbtn" data-act="payok">Xác nhận thanh toán</button>${r.level >= 2 ? `<button class="dbtn" data-act="paywait">Đợi 1 giờ, xem lại sau</button>` : ''}`, { title: 'Xác nhận giao dịch' });
 }
 async function payDone() {
@@ -797,7 +804,7 @@ function intro() {
   layer(`<div class="h1" style="margin-top:14px">Tiêu thoải mái. Để dành có chủ đích.</div>
   <p class="lead">Dossier cho bạn biết hôm nay còn tiêu được bao nhiêu. Số tiền vào tài khoản lấy thẳng từ VCB, bạn không cần nhập. Đầu tháng bạn chỉ đặt định chi bao nhiêu cho từng khoản. Sắp tiêu quá tay thì Dossier nhắc. Tiền chỉ chuyển đi khi bạn bấm đồng ý.</p>
   <div class="card"><div class="kv"><span>Số liệu</span><b>Do bạn tự nhập</b></div><div class="kv"><span>Mỗi tháng</span><b>Xem lại một lần vào đầu tháng</b></div><div class="kv"><span>Dữ liệu</span><b>Chỉ bạn và VCB đọc được</b></div><div class="kv"><span>Chuyển tiền</span><b>Chỉ khi bạn đồng ý</b></div></div>
-  <button class="dbtn solid" data-act="setupf">Bắt đầu: 13 câu hỏi</button>`, { title: 'Giới thiệu', dossier: true });
+  <button class="dbtn solid" data-act="setupf">Bắt đầu: 12 câu hỏi</button>`, { title: 'Giới thiệu', dossier: true });
 }
 
 /* ---------- Smart setup: the user's own answers (first time 13 questions, every month 12) ---------- */
@@ -1111,6 +1118,7 @@ document.addEventListener('click', async e => {
     gdel: () => { if (S.goals.length <= 1) return toast('Cần ít nhất một mục tiêu'); S.goals.splice(+v, 1); save(); rerender(); },
     fxadd: () => { (S.ans.fixedMore ||= []).push({ name: v, amount: 0 }); save(); rerender(); setTimeout(() => { const i = document.querySelectorAll('.layer [data-bind^="ans.fixedMore."]'); (v ? i[i.length - 1] : i[i.length - 2])?.focus(); }, 50); },
     fxdel: () => { S.ans.fixedMore.splice(+v, 1); save(); rerender(); },
+    pcatclear: () => { PAY.cat = null; rerender(); },
     qauto: async () => { const d = DEF(); S.ans = { ...d.ans, ...S.ans, cats: { ...d.ans.cats, ...S.ans.cats }, fixed: { ...d.ans.fixed, ...S.ans.fixed } };
       if (!S.goals.length || S.goals.some(g => !g.name || !(g.amount > 0) || !(g.months > 0))) S.goals = d.goals.map(g => ({ ...g, start: S.month }));
       if (S.mode === 'first' && !PIN) { PIN = '123456'; S.pinSet = true; }
